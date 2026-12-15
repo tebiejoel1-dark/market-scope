@@ -54,12 +54,17 @@ const themeInitScript = `
 
 const swRegisterScript = `
 (function() {
-  if ("serviceWorker" in navigator && window.location.protocol === "https:") {
+  if (
+    "serviceWorker" in navigator &&
+    (window.location.protocol === "https:" ||
+      window.location.hostname === "localhost" ||
+      window.location.hostname === "127.0.0.1")
+  ) {
     navigator.serviceWorker.register("/sw.js").then(function(reg) {
-      // Service worker registered
-    }).catch(function(err) {
-      // Registration failed
-    });
+      if (reg && typeof reg.update === "function") {
+        reg.update().catch(function() {});
+      }
+    }).catch(function() {});
   }
 })();
 `;
@@ -76,7 +81,7 @@ export default function RootLayout({
         <link rel="manifest" href="/manifest.json" />
         <link rel="apple-touch-icon" href="/icon-192x192.png" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
-        <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <meta name="apple-mobile-web-app-title" content="MarketScope" />
         <meta name="theme-color" content="#6D28D9" />
       </head>

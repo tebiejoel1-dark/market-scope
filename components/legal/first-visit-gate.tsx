@@ -267,7 +267,7 @@ export function FirstVisitGate({ children }: { children: React.ReactNode }) {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.22 }}
             onClick={handleBackdropAttempt}
-            className="fixed inset-0 z-[120] flex items-center justify-center bg-[#050507]/85 backdrop-blur-xl p-3 sm:p-5 no-print"
+            className="fixed inset-0 z-[120] flex items-center justify-center bg-[#0e0d1a]/82 backdrop-blur-xl p-3 sm:p-5 no-print"
           >
             <motion.div
               ref={cardRef}

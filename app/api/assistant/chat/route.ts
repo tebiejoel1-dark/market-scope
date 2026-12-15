@@ -1,10 +1,26 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
-import { cookies } from "next/headers";
 
-async function getWorkspaceId(supabase: any): Promise<string | null> {
-  const { data: { user }, error } = await supabase.auth.getUser();
+export const dynamic = "force-dynamic";
+
+const chatPayloadSchema = z.object({
+  message: z
+    .string()
+    .trim()
+    .min(1, "Message requis.")
+    .max(4000, "Le message est trop long (4 000 caractères max.)."),
+  thread_id: z.string().uuid("Fil de discussion invalide.").optional(),
+});
+
+async function getWorkspaceContext(
+  supabase: ReturnType<typeof createServerSupabaseClient>
+): Promise<{ userId: string; workspaceId: string } | null> {
+  const {
+    data: { user },
+    error,
+  } = await supabase.auth.getUser();
   if (error || !user) return null;
 
   const { data: membership } = await supabase
@@ -14,7 +30,8 @@ async function getWorkspaceId(supabase: any): Promise<string | null> {
     .limit(1)
     .maybeSingle();
 
-  return membership?.workspace_id ?? null;
+  if (!membership?.workspace_id) return null;
+  return { userId: user.id, workspaceId: membership.workspace_id };
 }
 
 function formatDate(iso: string | null): string {
@@ -34,6 +51,8 @@ function buildAssistantAnswer(
   recentOffers: any[],
   recentAnalyses: any[],
   priceHistory: any[],
+  alerts: any[],
+  sourcesList: any[],
   snapshotsCount: number
 ): { answer: string; sources: Array<{ label: string; url: string }>; missingContext: boolean } {
   const lowered = message.toLowerCase();
@@ -49,12 +68,13 @@ function buildAssistantAnswer(
   if (
     lowered.includes("bonjour") ||
     lowered.includes("salut") ||
+    lowered.includes("hello") ||
     lowered.includes("aide") ||
     lowered.includes("que peux-tu")
   ) {
     answer =
       "Je suis votre assistant de veille concurrentielle. Je réponds uniquement à partir des informations collectées dans votre espace (" +
-      `${competitors.length} concurrent(s), ${recentChanges.length} changement(s), ${snapshotsCount} capture(s)).\n\n` +
+      `${competitors.length} concurrent(s), ${sourcesList.length} source(s), ${recentChanges.length} changement(s), ${snapshotsCount} capture(s)).\n\n` +
       "Exemples de questions :\n" +
       "• Quelles sont les principales nouveautés de mes concurrents ?\n" +
       "• Quel concurrent a modifié ses tarifs récemment ?\n" +
@@ -63,14 +83,47 @@ function buildAssistantAnswer(
       "• Quels sujets devrais-je examiner en priorité ?";
     return {
       answer,
-      sources: sources.slice(0, 5),
+      sources: sources.slice(0, 6),
       missingContext: competitors.length === 0 && recentChanges.length === 0,
     };
   }
 
   if (company) {
     answer += `Entreprise de référence : ${company.company_name} (${company.sector || "secteur non renseigné"}).\n`;
-    if (company.website_url) sources.push({ label: company.company_name, url: company.website_url });
+    if (company.website_url) {
+      sources.push({ label: company.company_name, url: company.website_url });
+    }
+  }
+
+  // Correspondance directe sur le nom d'un concurrent mentionné dans la question
+  const matchedCompetitors = competitors.filter((c) => {
+    const name = String(c.name || "").trim().toLowerCase();
+    return name.length >= 2 && lowered.includes(name);
+  });
+
+  if (matchedCompetitors.length > 0) {
+    for (const comp of matchedCompetitors) {
+      const compSources = sourcesList.filter((s) => s.competitor_id === comp.id);
+      const compChanges = recentChanges.filter((ch) => ch.competitor_id === comp.id);
+      const compOffers = recentOffers.filter((o) => o.competitor_id === comp.id);
+      answer += `\nFiche ${comp.name} (${comp.sector || "secteur n/a"} · priorité ${comp.priority || "moyenne"}) :\n`;
+      answer += `- Sources suivies : ${compSources.length} (${compSources.filter((s) => s.status === "active").length} active(s)).\n`;
+      if (compOffers.length > 0) {
+        for (const o of compOffers.slice(0, 4)) {
+          answer += `- Offre : ${o.offer_name} — ${o.price_amount ?? "non confirmé"} ${o.currency || ""} (${o.billing_period || "période non précisée"}).\n`;
+          if (o.source_url) sources.push({ label: `${comp.name} · ${o.offer_name}`, url: o.source_url });
+        }
+      }
+      if (compChanges.length > 0) {
+        for (const ch of compChanges.slice(0, 4)) {
+          answer += `- Signal [${ch.category}] : ${ch.title} (${formatDate(ch.detected_at)}).\n`;
+          if (ch.source_url) sources.push({ label: comp.name, url: ch.source_url });
+        }
+      } else {
+        missingContext = true;
+        answer += `- Aucun changement encore collecté pour ${comp.name}.\n`;
+      }
+    }
   }
 
   // Changements récents / nouveautés / résumés
@@ -81,8 +134,9 @@ function buildAssistantAnswer(
     lowered.includes("récent") ||
     lowered.includes("semaine") ||
     lowered.includes("mois") ||
-    lowered.includes("résume") ||
-    lowered.includes("évolution")
+    lowered.includes("résum") ||
+    lowered.includes("évolution") ||
+    lowered.includes("actualit")
   ) {
     if (recentChanges.length === 0) {
       missingContext = true;
@@ -166,25 +220,30 @@ function buildAssistantAnswer(
     }
   }
 
-  // Priorités / recommandations / actions
+  // Alertes / Priorités / recommandations / actions
   if (
     lowered.includes("priorit") ||
     lowered.includes("recommand") ||
     lowered.includes("action") ||
     lowered.includes("examiner") ||
-    lowered.includes("avantage")
+    lowered.includes("avantage") ||
+    lowered.includes("alerte") ||
+    lowered.includes("critique")
   ) {
     const highPriorityChanges = recentChanges.filter(
       (c) => c.importance === "critique" || c.importance === "elevee"
     );
-    if (highPriorityChanges.length === 0 && recentAnalyses.length === 0) {
+    if (highPriorityChanges.length === 0 && recentAnalyses.length === 0 && alerts.length === 0) {
       missingContext = true;
       answer += "\nAucune alerte critique ni analyse stratégique n'est encore enregistrée pour prioriser.";
     } else {
       answer += "\nSujets prioritaires & recommandations issues des analyses :\n";
+      for (const al of alerts.slice(0, 4)) {
+        answer += `- [Alerte ${al.importance || "moyenne"}] ${al.title}\n`;
+      }
       for (const ch of highPriorityChanges.slice(0, 4)) {
         const comp = competitors.find((x) => x.id === ch.competitor_id);
-        answer += `- [${ch.importance?.toUpperCase()}] ${comp?.name || ""} : ${ch.title}\n`;
+        answer += `- [${String(ch.importance || "").toUpperCase()}] ${comp?.name || ""} : ${ch.title}\n`;
       }
       for (const a of recentAnalyses.slice(0, 4)) {
         const rec = (a.recommendations ?? [])[0];
@@ -193,8 +252,26 @@ function buildAssistantAnswer(
     }
   }
 
+  // Sources / Collecte / Scraping
+  if (lowered.includes("source") || lowered.includes("url") || lowered.includes("scan") || lowered.includes("collect")) {
+    if (sourcesList.length === 0) {
+      missingContext = true;
+      answer += "\nAucune source web n'est encore configurée dans cet espace.";
+    } else {
+      answer += `\nÉtat des sources surveillées (${sourcesList.length}) :\n`;
+      for (const s of sourcesList.slice(0, 6)) {
+        const comp = competitors.find((x) => x.id === s.competitor_id);
+        answer += `- ${comp?.name ? `${comp.name} · ` : ""}${s.url} [${s.status}] (${s.last_checked_at ? formatDate(s.last_checked_at) : "jamais scannée"}).\n`;
+        if (s.url) sources.push({ label: comp?.name || "Source", url: s.url });
+      }
+    }
+  }
+
   // Concurrents / marchés / segments
-  if (lowered.includes("concurrent") || lowered.includes("marché") || lowered.includes("segment")) {
+  if (
+    (lowered.includes("concurrent") || lowered.includes("marché") || lowered.includes("segment")) &&
+    matchedCompetitors.length === 0
+  ) {
     if (competitors.length === 0) {
       missingContext = true;
       answer += "\nAucun concurrent n'est encore configuré dans votre espace.";
@@ -222,22 +299,22 @@ function buildAssistantAnswer(
     }
   }
 
-  if (
-    !answer ||
-    answer.trim() ===
-      (company ? `Entreprise de référence : ${company.company_name} (${company.sector || "secteur non renseigné"}).` : "")
-  ) {
+  const companyHeader = company
+    ? `Entreprise de référence : ${company.company_name} (${company.sector || "secteur non renseigné"}).`
+    : "";
+
+  if (!answer || answer.trim() === companyHeader) {
     if (recentChanges.length === 0 && competitors.length === 0) {
       missingContext = true;
       answer +=
         "\nVotre espace ne contient pas encore assez de données collectées. Ajoutez des concurrents et lancez un scan de sources pour obtenir des synthèses sourcées.";
     } else {
-      answer += `\nVoici un aperçu rapide de votre espace (${competitors.length} concurrents, ${recentChanges.length} changements, ${recentOffers.length} offres). Posez une question sur les nouveautés, les tarifs, une comparaison ou les priorités du mois.`;
+      answer += `\nAperçu actuel de votre espace : ${competitors.length} concurrent(s), ${sourcesList.length} source(s), ${recentChanges.length} changement(s) et ${recentOffers.length} offre(s) identifiée(s). Posez une question précise sur un concurrent, ses tarifs, ses nouveautés ou les priorités du mois.`;
     }
   }
 
   const uniqueSources = sources
-    .filter((s) => Boolean(s.url))
+    .filter((s) => Boolean(s.url && /^https?:\/\//i.test(s.url)))
     .filter((s, i, self) => i === self.findIndex((t) => t.url === s.url && t.label === s.label))
     .slice(0, 8);
 
@@ -253,66 +330,74 @@ export async function POST(req: Request) {
     const rate = checkRateLimit(`chat:${ip}`, 20, 5 * 60 * 1000);
     if (!rate.allowed) {
       return NextResponse.json(
-        { error: `Trop de messages. Réessayez dans ${Math.ceil(rate.retryAfterSeconds / 60)} minute(s).` },
-        { status: 429, headers: { "Cache-Control": "no-store", "Retry-After": String(rate.retryAfterSeconds) } }
+        {
+          error: `Trop de messages. Réessayez dans ${Math.ceil(rate.retryAfterSeconds / 60)} minute(s).`,
+        },
+        {
+          status: 429,
+          headers: {
+            "Cache-Control": "no-store",
+            "Retry-After": String(rate.retryAfterSeconds),
+          },
+        }
       );
     }
 
-    const body = (await req.json()) as {
-      message: string;
-      thread_id?: string;
-    };
-
-    const { message } = body;
-    if (!message || typeof message !== "string") {
-      return NextResponse.json({ error: "Message requis." }, { status: 400, headers: { "Cache-Control": "no-store" } });
-    }
-
-    // ── Sécurité : limiter la taille du message (anti-DoS) ──
-    if (message.length > 4000) {
+    const rawBody = await req.json().catch(() => null);
+    const parsed = chatPayloadSchema.safeParse(rawBody);
+    if (!parsed.success) {
       return NextResponse.json(
-        { error: "Le message est trop long (4 000 caractères max.)." },
+        { error: parsed.error.issues[0]?.message || "Requête invalide." },
         { status: 400, headers: { "Cache-Control": "no-store" } }
       );
     }
 
+    const { message } = parsed.data;
+
     // ── Sécurité : forcer le workspace depuis la session, ignorer le body ──
-    const workspaceId = await getWorkspaceId(supabase);
-    if (!workspaceId) {
+    const ctx = await getWorkspaceContext(supabase);
+    if (!ctx) {
       return NextResponse.json(
         { error: "Workspace non identifié. Utilisateur non connecté." },
-        { status: 401 }
+        { status: 401, headers: { "Cache-Control": "no-store" } }
       );
     }
+    const { workspaceId, userId } = ctx;
 
-    // Récupérer ou créer un thread
-    let threadId = body.thread_id;
+    // Récupérer ou créer un thread appartenant au workspace
+    let threadId = parsed.data.thread_id;
     if (!threadId) {
       const { data: newThread, error: tErr } = await supabase
         .from("assistant_threads")
         .insert({
           workspace_id: workspaceId,
-          user_id: (await supabase.auth.getUser()).data?.user?.id ?? null,
+          user_id: userId,
           title: message.slice(0, 60),
         })
         .select("id")
         .single();
-      if (tErr) return NextResponse.json({ error: "Impossible de créer le fil de discussion." }, { status: 500, headers: { "Cache-Control": "no-store" } });
+      if (tErr || !newThread) {
+        return NextResponse.json(
+          { error: "Impossible de créer le fil de discussion." },
+          { status: 500, headers: { "Cache-Control": "no-store" } }
+        );
+      }
       threadId = newThread.id;
     } else {
-      // Vérifier que le thread appartient au workspace
       const { data: existing } = await supabase
         .from("assistant_threads")
         .select("id")
         .eq("id", threadId)
         .eq("workspace_id", workspaceId)
-        .single();
+        .maybeSingle();
       if (!existing) {
-        return NextResponse.json({ error: "Thread introuvable." }, { status: 404 });
+        return NextResponse.json(
+          { error: "Fil de discussion introuvable." },
+          { status: 404, headers: { "Cache-Control": "no-store" } }
+        );
       }
     }
 
-    // Sauvegarder le message utilisateur
     await supabase.from("assistant_messages").insert({
       workspace_id: workspaceId,
       thread_id: threadId,
@@ -323,9 +408,22 @@ export async function POST(req: Request) {
       created_at: new Date().toISOString(),
     });
 
-    // Récupérer le contexte métier
-    const [companyRes, compRes, changeRes, offerRes, snapRes, analysisRes, priceHistRes] = await Promise.all([
-      supabase.from("company_profiles").select("*").eq("workspace_id", workspaceId).maybeSingle(),
+    const [
+      companyRes,
+      compRes,
+      changeRes,
+      offerRes,
+      snapRes,
+      analysisRes,
+      priceHistRes,
+      alertsRes,
+      sourcesRes,
+    ] = await Promise.all([
+      supabase
+        .from("company_profiles")
+        .select("*")
+        .eq("workspace_id", workspaceId)
+        .maybeSingle(),
       supabase.from("competitors").select("*").eq("workspace_id", workspaceId),
       supabase
         .from("change_events")
@@ -333,10 +431,39 @@ export async function POST(req: Request) {
         .eq("workspace_id", workspaceId)
         .order("detected_at", { ascending: false })
         .limit(15),
-      supabase.from("offer_records").select("*").eq("workspace_id", workspaceId).order("last_observed_at", { ascending: false }).limit(15),
-      supabase.from("source_snapshots").select("id").eq("workspace_id", workspaceId),
-      supabase.from("ai_analyses").select("*").eq("workspace_id", workspaceId).order("created_at", { ascending: false }).limit(10),
-      supabase.from("offer_price_history").select("*").eq("workspace_id", workspaceId).order("observed_at", { ascending: false }).limit(10),
+      supabase
+        .from("offer_records")
+        .select("*")
+        .eq("workspace_id", workspaceId)
+        .order("last_observed_at", { ascending: false })
+        .limit(15),
+      supabase
+        .from("source_snapshots")
+        .select("id", { count: "exact", head: true })
+        .eq("workspace_id", workspaceId),
+      supabase
+        .from("ai_analyses")
+        .select("*")
+        .eq("workspace_id", workspaceId)
+        .order("created_at", { ascending: false })
+        .limit(10),
+      supabase
+        .from("offer_price_history")
+        .select("*")
+        .eq("workspace_id", workspaceId)
+        .order("observed_at", { ascending: false })
+        .limit(10),
+      supabase
+        .from("alerts")
+        .select("id, title, category, importance, created_at")
+        .eq("workspace_id", workspaceId)
+        .order("created_at", { ascending: false })
+        .limit(8),
+      supabase
+        .from("monitored_sources")
+        .select("id, competitor_id, url, status, last_checked_at")
+        .eq("workspace_id", workspaceId)
+        .limit(20),
     ]);
 
     const company = companyRes.data ?? null;
@@ -345,9 +472,10 @@ export async function POST(req: Request) {
     const recentOffers: any[] = offerRes.data ?? [];
     const recentAnalyses: any[] = analysisRes.data ?? [];
     const priceHistory: any[] = priceHistRes.data ?? [];
-    const snapshotsCount = snapRes.data?.length ?? 0;
+    const alerts: any[] = alertsRes.data ?? [];
+    const sourcesList: any[] = sourcesRes.data ?? [];
+    const snapshotsCount = snapRes.count ?? 0;
 
-    // Générer la réponse
     const { answer, sources, missingContext } = buildAssistantAnswer(
       message,
       company,
@@ -356,6 +484,8 @@ export async function POST(req: Request) {
       recentOffers,
       recentAnalyses,
       priceHistory,
+      alerts,
+      sourcesList,
       snapshotsCount
     );
 
@@ -366,7 +496,6 @@ export async function POST(req: Request) {
         recentOffers.length === 0 &&
         !company);
 
-    // Sauvegarder la réponse assistant
     const { data: msgRes, error: msgError } = await supabase
       .from("assistant_messages")
       .insert({
@@ -381,24 +510,29 @@ export async function POST(req: Request) {
       .select("id, created_at")
       .single();
 
-    if (msgError) {
-      return NextResponse.json({ error: "Impossible d'enregistrer la réponse." }, { status: 500, headers: { "Cache-Control": "no-store" } });
+    if (msgError || !msgRes) {
+      return NextResponse.json(
+        { error: "Impossible d'enregistrer la réponse." },
+        { status: 500, headers: { "Cache-Control": "no-store" } }
+      );
     }
 
-    // Mettre à jour le thread
     await supabase
       .from("assistant_threads")
       .update({ updated_at: new Date().toISOString() })
       .eq("id", threadId);
 
-    return NextResponse.json({
-      thread_id: threadId,
-      message_id: msgRes.id,
-      answer,
-      insufficient_data: insufficientData,
-      sources,
-      created_at: msgRes.created_at,
-    });
+    return NextResponse.json(
+      {
+        thread_id: threadId,
+        message_id: msgRes.id,
+        answer,
+        insufficient_data: insufficientData,
+        sources,
+        created_at: msgRes.created_at,
+      },
+      { status: 200, headers: { "Cache-Control": "no-store" } }
+    );
   } catch {
     return NextResponse.json(
       { error: "Erreur inattendue de l'assistant." },

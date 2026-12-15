@@ -21,11 +21,19 @@ export async function POST(req: Request) {
 
     // ── Rate limiting ──
     const ip = getClientIp(req);
-    const rate = checkRateLimit(`setup-ws:${ip}`, 5, 15 * 60 * 1000);
+    const rate = checkRateLimit(`setup-ws:${ip}`, 8, 15 * 60 * 1000);
     if (!rate.allowed) {
       return Response.json(
-        { error: `Trop de requêtes. Réessayez dans ${Math.ceil(rate.retryAfterSeconds / 60)} minute(s).` },
-        { status: 429, headers: { "Cache-Control": "no-store", "Retry-After": String(rate.retryAfterSeconds) } }
+        {
+          error: `Trop de requêtes. Réessayez dans ${Math.ceil(rate.retryAfterSeconds / 60)} minute(s).`,
+        },
+        {
+          status: 429,
+          headers: {
+            "Cache-Control": "no-store",
+            "Retry-After": String(rate.retryAfterSeconds),
+          },
+        }
       );
     }
 
@@ -44,8 +52,6 @@ export async function POST(req: Request) {
     }
 
     const { company_name, website_url, sector } = parsed.data;
-
-    // ── Sécurité : forcer user_id depuis la session, ignorer le body ──
     const authenticatedUserId = user.id;
 
     // Éviter la duplication si l'espace existe déjà pour cet utilisateur
@@ -57,10 +63,30 @@ export async function POST(req: Request) {
       .maybeSingle();
 
     if (existingMembership?.workspace_id) {
-      return Response.json({
-        success: true,
-        workspace_id: existingMembership.workspace_id,
-      });
+      // S'assurer également que company_profiles existe pour cet espace
+      const { data: existingProfile } = await supabaseAdmin
+        .from("company_profiles")
+        .select("id")
+        .eq("workspace_id", existingMembership.workspace_id)
+        .limit(1)
+        .maybeSingle();
+
+      if (!existingProfile) {
+        await supabaseAdmin.from("company_profiles").insert({
+          workspace_id: existingMembership.workspace_id,
+          company_name,
+          website_url,
+          sector: sector || null,
+        });
+      }
+
+      return Response.json(
+        {
+          success: true,
+          workspace_id: existingMembership.workspace_id,
+        },
+        { status: 200, headers: { "Cache-Control": "no-store" } }
+      );
     }
 
     // 1. Créer l'espace de travail
@@ -77,7 +103,7 @@ export async function POST(req: Request) {
       );
     }
 
-    // 2. Ajouter l'utilisateur comme responsable du workspace
+    // 2. Ajouter l'utilisateur comme administrateur du workspace
     const { error: memberError } = await supabaseAdmin
       .from("workspace_members")
       .insert({
@@ -87,8 +113,9 @@ export async function POST(req: Request) {
       });
 
     if (memberError) {
+      await supabaseAdmin.from("workspaces").delete().eq("id", workspace.id);
       return Response.json(
-        { error: "Impossible d'associer l'utilisateur au workspace." },
+        { error: "Impossible d'associer votre compte à l'espace de travail." },
         { status: 500, headers: { "Cache-Control": "no-store" } }
       );
     }
@@ -104,19 +131,23 @@ export async function POST(req: Request) {
       });
 
     if (profileError) {
+      await supabaseAdmin.from("workspaces").delete().eq("id", workspace.id);
       return Response.json(
         { error: "Impossible de créer le profil entreprise." },
         { status: 500, headers: { "Cache-Control": "no-store" } }
       );
     }
 
-    return Response.json({
-      success: true,
-      workspace_id: workspace.id,
-    });
+    return Response.json(
+      {
+        success: true,
+        workspace_id: workspace.id,
+      },
+      { status: 201, headers: { "Cache-Control": "no-store" } }
+    );
   } catch {
     return Response.json(
-      { error: "Erreur inconnue lors de la configuration du workspace." },
+      { error: "Erreur lors de la configuration de votre espace." },
       { status: 500, headers: { "Cache-Control": "no-store" } }
     );
   }

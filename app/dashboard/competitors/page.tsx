@@ -98,7 +98,7 @@ export default function CompetitorsPage() {
       .eq("workspace_id", id)
       .order("created_at", { ascending: false });
     if (error) {
-      setErrorMessage(error.message);
+      setErrorMessage("Impossible de charger la liste des concurrents.");
       setCompetitors([]);
     } else {
       setCompetitors(data ?? []);
@@ -185,7 +185,7 @@ export default function CompetitorsPage() {
         .update(payload)
         .eq("id", editingId);
       if (error) {
-        setErrorMessage(error.message);
+        setErrorMessage("Impossible de mettre à jour ce concurrent.");
         setSaving(false);
         return;
       }
@@ -195,7 +195,7 @@ export default function CompetitorsPage() {
         ...payload,
       });
       if (error) {
-        setErrorMessage(error.message);
+        setErrorMessage("Impossible d'ajouter ce concurrent.");
         setSaving(false);
         return;
       }
@@ -214,7 +214,7 @@ export default function CompetitorsPage() {
       .update({ is_active: !c.is_active })
       .eq("id", c.id);
     if (error) {
-      setErrorMessage(error.message);
+      setErrorMessage("Impossible de modifier le statut du concurrent.");
       return;
     }
     setCompetitors((prev) =>
@@ -232,7 +232,7 @@ export default function CompetitorsPage() {
     if (!supabase) return;
     const { error } = await supabase.from("competitors").delete().eq("id", id);
     if (error) {
-      setErrorMessage(error.message);
+      setErrorMessage("Impossible de supprimer ce concurrent.");
       return;
     }
     if (selectedCompetitor?.id === id) setSelectedCompetitor(null);

@@ -113,7 +113,7 @@ function createGlobeGridTexture(THREE: typeof import("three"), isDark: boolean) 
   canvas.height = 512;
   const ctx = canvas.getContext("2d")!;
 
-  ctx.fillStyle = isDark ? "#0D0F14" : "#181C24";
+  ctx.fillStyle = isDark ? "#131224" : "#1c1934";
   ctx.fillRect(0, 0, 1024, 512);
 
   // Dégradé subtil pôle à pôle
@@ -159,13 +159,13 @@ function createGlobeGridTexture(THREE: typeof import("three"), isDark: boolean) 
     ctx.closePath();
     ctx.fillStyle = "rgba(148, 163, 184, 0.24)";
     ctx.fill();
-    ctx.strokeStyle = "rgba(250, 204, 21, 0.35)";
+    ctx.strokeStyle = "rgba(167, 139, 250, 0.42)";
     ctx.lineWidth = 1.2;
     ctx.stroke();
   });
 
-  // Ligne équatoriale de référence Codorah
-  ctx.strokeStyle = "rgba(250, 204, 21, 0.5)";
+  // Ligne équatoriale de référence
+  ctx.strokeStyle = "rgba(196, 181, 253, 0.55)";
   ctx.lineWidth = 1.6;
   ctx.beginPath();
   ctx.moveTo(0, 256);
@@ -183,10 +183,10 @@ function createTerminalScreenTexture(THREE: typeof import("three")) {
   canvas.height = 320;
   const ctx = canvas.getContext("2d")!;
 
-  ctx.fillStyle = "#09090B";
+  ctx.fillStyle = "#151326";
   ctx.fillRect(0, 0, 512, 320);
 
-  ctx.strokeStyle = "rgba(250, 204, 21, 0.45)";
+  ctx.strokeStyle = "rgba(167, 139, 250, 0.48)";
   ctx.lineWidth = 2;
   ctx.strokeRect(8, 8, 496, 304);
 
@@ -975,7 +975,7 @@ export default function MarketScope3DExperience() {
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            "radial-gradient(ellipse 65% 48% at 50% 50%, rgba(250, 204, 21, 0.08), transparent 70%)",
+            "radial-gradient(ellipse 65% 48% at 50% 50%, rgba(124, 58, 237, 0.14), transparent 70%)",
         }}
       />
 

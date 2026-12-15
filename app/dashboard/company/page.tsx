@@ -149,14 +149,14 @@ export default function CompanyPage() {
         .update(payload)
         .eq("workspace_id", workspaceId);
       if (error) {
-        setMessage({ type: "error", text: error.message });
+        setMessage({ type: "error", text: "Impossible de mettre à jour le profil entreprise." });
         setSaving(false);
         return;
       }
     } else {
       const { error } = await supabase.from("company_profiles").insert(payload);
       if (error) {
-        setMessage({ type: "error", text: error.message });
+        setMessage({ type: "error", text: "Impossible d'enregistrer le profil entreprise." });
         setSaving(false);
         return;
       }

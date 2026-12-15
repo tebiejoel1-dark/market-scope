@@ -128,7 +128,7 @@ export default function SourcesPage() {
     ]);
 
     if (srcRes.error) {
-      setErrorMessage(srcRes.error.message);
+      setErrorMessage("Impossible de charger les sources surveillées.");
       setSources([]);
     } else {
       setSources(srcRes.data ?? []);
@@ -189,7 +189,7 @@ export default function SourcesPage() {
       .single();
 
     if (error) {
-      setErrorMessage(error.message);
+      setErrorMessage("Impossible d'ajouter cette source. Vérifiez les informations saisies.");
       setSaving(false);
       return;
     }
@@ -310,7 +310,7 @@ export default function SourcesPage() {
       .update({ status: nextStatus })
       .eq("id", s.id);
     if (error) {
-      setErrorMessage(error.message);
+      setErrorMessage("Impossible de modifier l'état de cette source.");
       return;
     }
     setSources((prev) =>
@@ -323,7 +323,7 @@ export default function SourcesPage() {
     if (!supabase) return;
     const { error } = await supabase.from("monitored_sources").delete().eq("id", id);
     if (error) {
-      setErrorMessage(error.message);
+      setErrorMessage("Impossible de supprimer cette source.");
       return;
     }
     load();

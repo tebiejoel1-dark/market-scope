@@ -225,11 +225,11 @@ export const companyProfileSchema = z.object({
 });
 
 export const setupWorkspacePayloadSchema = z.object({
-  email: professionalEmailSchema,
+  email: professionalEmailSchema.optional().nullable(),
   company_name: z.string().trim().min(2, "Nom d'entreprise requis."),
   website_url: httpsWebsiteSchema,
   sector: z.string().trim().optional().nullable(),
-  user_id: z.string().uuid("Identifiant utilisateur invalide."),
+  user_id: z.string().uuid("Identifiant utilisateur invalide.").optional().nullable(),
 });
 
 export type SignupInput = z.infer<typeof signupSchema>;

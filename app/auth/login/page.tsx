@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Mail, Lock, Eye, EyeOff, AlertCircle, ArrowRight } from "lucide-react";
 import { z } from "zod";
@@ -20,8 +19,6 @@ const loginClientSchema = z.object({
 });
 
 export default function LoginPage() {
-  const router = useRouter();
-
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [touchedEmail, setTouchedEmail] = useState(false);
@@ -76,8 +73,14 @@ export default function LoginPage() {
         return;
       }
 
-      router.push("/dashboard");
-      router.refresh();
+      const params = new URLSearchParams(window.location.search);
+      const rawRedirect = params.get("redirectTo") || "";
+      const safeTarget =
+        rawRedirect.startsWith("/dashboard") && !rawRedirect.startsWith("//")
+          ? rawRedirect
+          : "/dashboard";
+
+      window.location.assign(safeTarget);
     } catch {
       setErrorMessage("Erreur réseau lors de la connexion.");
       setIsLoading(false);
@@ -88,8 +91,8 @@ export default function LoginPage() {
     <div className="min-h-screen flex flex-col bg-dyvox-dark text-dyvox-text">
       <nav className="glass sticky top-0 z-30 border-x-0 border-t-0 rounded-none">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-between h-16">
-          <Link href="/">
-            <BrandLogo size="sm" />
+          <Link href="/" className="shrink-0">
+            <BrandLogo size="sm" compactMobile />
           </Link>
           <div className="flex items-center gap-4">
             <Link
@@ -207,12 +210,12 @@ export default function LoginPage() {
 
               <button
                 type="submit"
-                disabled={isLoading || !formValidation.success}
+                disabled={isLoading}
                 className="group w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl font-bold text-sm text-white bg-dyvox-brand hover:bg-violet-600 focus:outline-none focus:ring-2 focus:ring-dyvox-yellow/60 transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-dyvox-glow active:scale-[0.98]"
               >
                 {isLoading ? (
                   <>
-                    <span className="w-4 h-4 rounded-full border-2 border-dyvox-yellow border-t-transparent animate-spin" />
+                    <span className="w-4 h-4 rounded-full border-2 border-white border-t-transparent animate-spin" />
                     Connexion en cours…
                   </>
                 ) : (

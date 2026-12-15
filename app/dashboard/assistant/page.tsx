@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { Send, Bot, Clock, Link as LinkIcon, AlertTriangle, AlertCircle } from "lucide-react";
 import { useSupabase } from "@/lib/workspace";
+import { safeExternalHref } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -110,7 +111,8 @@ export default function AssistantPage() {
 
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
-        throw new Error(json.error || "Erreur de l'assistant.");
+        setErrorMessage(json.error || "Impossible d'obtenir une réponse de l'assistant.");
+        return;
       }
 
       setInputValue("");
@@ -121,8 +123,8 @@ export default function AssistantPage() {
         .eq("thread_id", threadId)
         .order("created_at", { ascending: true });
       setMessages(updatedMessages ?? []);
-    } catch (err: any) {
-      setErrorMessage(err.message || "Erreur lors de l'envoi.");
+    } catch {
+      setErrorMessage("Impossible d'envoyer le message pour le moment.");
     } finally {
       setSending(false);
     }
@@ -265,18 +267,22 @@ export default function AssistantPage() {
                             Sources citées
                           </p>
                           <ul className="space-y-1">
-                            {(m.cited_sources as any[]).map((s: any, i) => (
-                              <li key={i}>
-                                <a
-                                  href={s.url}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="text-xs text-dyvox-yellow hover:underline inline-flex items-center gap-1"
-                                >
-                                  <LinkIcon className="w-3 h-3" /> {s.label}
-                                </a>
-                              </li>
-                            ))}
+                            {(m.cited_sources as any[]).map((s: any, i) => {
+                              const safeUrl = safeExternalHref(s?.url);
+                              if (!safeUrl) return null;
+                              return (
+                                <li key={i}>
+                                  <a
+                                    href={safeUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="text-xs text-dyvox-yellow hover:underline inline-flex items-center gap-1"
+                                  >
+                                    <LinkIcon className="w-3 h-3" /> {s.label}
+                                  </a>
+                                </li>
+                              );
+                            })}
                           </ul>
                         </div>
                       )}

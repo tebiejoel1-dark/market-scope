@@ -93,7 +93,7 @@ export function SplashScreen({ language, onComplete }: SplashScreenProps) {
               mask: "radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1px))",
             }}
           />
-          <div className="relative flex h-20 w-20 items-center justify-center rounded-2xl bg-[#09090B] shadow-dyvox-glow ring-1 ring-dyvox-yellow/40">
+          <div className="relative flex h-20 w-20 items-center justify-center rounded-2xl bg-[#19172e] shadow-dyvox-glow ring-1 ring-dyvox-yellow/40">
             <img
               src={BRAND_MARK_PATH}
               alt={BRAND_NAME}

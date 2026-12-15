@@ -21,7 +21,8 @@ import {
   type MarketTrendPoint,
 } from "@/components/market/market-trends-chart";
 import { BRAND_NAME, STUDIO_MEDIA } from "@/lib/config";
-import { useLanguage, t, type Language } from "@/lib/language-provider";
+import { safeExternalHref } from "@/lib/utils";
+import { useLanguage, t } from "@/lib/language-provider";
 
 export const dynamic = "force-dynamic";
 
@@ -89,9 +90,12 @@ function formatDateTimeFr(iso: string) {
 
 export default function ActualitesPage() {
   const { language } = useLanguage();
-  const T = (key: string, ...args: any[]): string => {
-    return t(language, key, ...args).replace(/{brand}/g, BRAND_NAME);
-  };
+  const T = useCallback(
+    (key: string, ...args: any[]): string => {
+      return t(language, key, ...args).replace(/{brand}/g, BRAND_NAME);
+    },
+    [language]
+  );
 
   const [period, setPeriod] = useState<"7j" | "14j" | "30j">("14j");
   const [category, setCategory] = useState("all");
@@ -138,7 +142,7 @@ export default function ActualitesPage() {
   useEffect(() => {
     setLoading(true);
     fetchMarketNews(period, category);
-  }, [category, fetchMarketNews, period, T]);
+  }, [category, fetchMarketNews, period]);
 
   const handleRefresh = async () => {
     setRefreshing(true);
@@ -229,7 +233,7 @@ export default function ActualitesPage() {
                       type="button"
                       onClick={() => setPeriod(p)}
                       className={`relative px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-                        active ? "text-dyvox-ink" : "text-dyvox-muted hover:text-dyvox-text"
+                        active ? "text-white" : "text-dyvox-muted hover:text-dyvox-text"
                       }`}
                     >
                       {active && (
@@ -268,7 +272,7 @@ export default function ActualitesPage() {
                 type="button"
                 onClick={handleRefresh}
                 disabled={refreshing || loading}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-dyvox-brand px-4 py-2 text-xs font-bold text-dyvox-ink hover:bg-violet-600 active:scale-[0.98] transition-all disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-dyvox-brand px-4 py-2 text-xs font-bold text-white hover:bg-violet-600 active:scale-[0.98] transition-all disabled:opacity-50"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`} />
                 {refreshing ? T("news_refreshing") : T("news_refresh")}
@@ -408,7 +412,7 @@ export default function ActualitesPage() {
                   <div className="pt-1 flex flex-wrap justify-center gap-3">
                     <Link
                       href={payload.authenticated ? "/dashboard/sources" : "/auth/signup"}
-                      className="inline-flex items-center gap-2 rounded-xl bg-dyvox-brand px-5 py-2.5 text-xs font-bold text-dyvox-ink hover:bg-violet-600 transition-colors"
+                      className="inline-flex items-center gap-2 rounded-xl bg-dyvox-brand px-5 py-2.5 text-xs font-bold text-white hover:bg-violet-600 transition-colors"
                     >
                       {payload.authenticated ? T("news_manage_sources") : T("news_create_space")}
                       <ArrowRight className="w-3.5 h-3.5" />
@@ -463,9 +467,9 @@ export default function ActualitesPage() {
                         <span className="font-mono text-dyvox-muted">
                           {formatDateTimeFr(ev.detectedAt)}
                         </span>
-                        {ev.sourceUrl ? (
+                        {safeExternalHref(ev.sourceUrl) ? (
                           <a
-                            href={ev.sourceUrl}
+                            href={safeExternalHref(ev.sourceUrl)!}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="inline-flex items-center gap-1 font-semibold text-dyvox-yellow hover:underline"

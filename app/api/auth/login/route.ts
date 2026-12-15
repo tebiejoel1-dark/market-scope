@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { supabaseAdmin } from "@/lib/supabase/admin";
 import { professionalEmailSchema } from "@/lib/validation";
 import { checkRateLimit, getClientIp, resetRateLimit } from "@/lib/rate-limit";
 
@@ -60,18 +61,61 @@ export async function POST(req: Request) {
     }
 
     const supabase = createServerSupabaseClient();
-    const { error } = await supabase.auth.signInWithPassword({
+    const { data, error } = await supabase.auth.signInWithPassword({
       email,
       password: parsed.data.password,
     });
 
-    if (error) {
+    if (error || !data.user) {
       return NextResponse.json(
         {
           error: "Identifiant ou mot de passe incorrect.",
         },
         { status: 401, headers: { "Cache-Control": "no-store" } }
       );
+    }
+
+    // Auto-réparation silencieuse : si le compte connecté n'a pas encore d'espace rattaché, l'initialiser
+    try {
+      const { data: membership } = await supabaseAdmin
+        .from("workspace_members")
+        .select("workspace_id")
+        .eq("user_id", data.user.id)
+        .limit(1)
+        .maybeSingle();
+
+      if (!membership?.workspace_id) {
+        const meta = (data.user.user_metadata || {}) as Record<string, unknown>;
+        const companyName =
+          typeof meta.company_name === "string" && meta.company_name.trim().length >= 2
+            ? meta.company_name.trim()
+            : "Mon espace de veille";
+        const websiteUrl =
+          typeof meta.website_url === "string" ? meta.website_url : null;
+        const sector = typeof meta.sector === "string" ? meta.sector : null;
+
+        const { data: ws } = await supabaseAdmin
+          .from("workspaces")
+          .insert({ name: companyName })
+          .select("id")
+          .single();
+
+        if (ws?.id) {
+          await supabaseAdmin.from("workspace_members").insert({
+            workspace_id: ws.id,
+            user_id: data.user.id,
+            role: "admin",
+          });
+          await supabaseAdmin.from("company_profiles").insert({
+            workspace_id: ws.id,
+            company_name: companyName,
+            website_url: websiteUrl,
+            sector,
+          });
+        }
+      }
+    } catch {
+      // Ne pas bloquer la connexion si la vérification d'espace échoue
     }
 
     resetRateLimit(accountKey);

@@ -1,24 +1,18 @@
-const CACHE_NAME = "marketscope-v1";
-const STATIC_ASSETS = [
-  "/",
-  "/dashboard",
-  "/manifest.json",
-  "/icon-192x192.png",
-  "/icon-512x512.png",
-];
+// Service Worker PWA minimal et sûr : laisse passer 100 % des requêtes Next.js, navigations et API
+const CACHE_PREFIX = "marketscope-";
 
-self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS))
-  );
+self.addEventListener("install", () => {
   self.skipWaiting();
 });
 
 self.addEventListener("activate", (event) => {
+  // Nettoyer tout ancien cache qui pourrait provoquer des erreurs d'ouverture
   event.waitUntil(
     caches.keys().then((keys) =>
       Promise.all(
-        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
+        keys
+          .filter((key) => key.startsWith(CACHE_PREFIX))
+          .map((key) => caches.delete(key))
       )
     )
   );
@@ -27,26 +21,23 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   const { request } = event;
-  const url = new URL(request.url);
-
-  // Skip non-GET requests and chrome-extension / chrome-devtools
   if (request.method !== "GET") return;
-  if (!url.protocol.startsWith("http")) return;
 
-  event.respondWith(
-    caches.match(request).then((cached) => {
-      if (cached) return cached;
-      return fetch(request).then((response) => {
-        if (
-          response.status === 200 &&
-          response.type === "basic" &&
-          url.origin === self.location.origin
-        ) {
-          const responseClone = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, responseClone));
-        }
-        return response;
-      });
-    })
-  );
+  const url = new URL(request.url);
+  if (!url.protocol.startsWith("http")) return;
+  if (url.origin !== self.location.origin) return;
+
+  // Ne jamais intercepter ni mettre en cache les navigations, redirections d'auth, API ou assets Next.js
+  if (
+    request.mode === "navigate" ||
+    url.pathname.startsWith("/api/") ||
+    url.pathname.startsWith("/_next/") ||
+    url.pathname.startsWith("/auth") ||
+    url.pathname.startsWith("/dashboard")
+  ) {
+    return;
+  }
+
+  // Pour les ressources statiques publiques (icônes, manifest), relais réseau direct sans blocage
+  event.respondWith(fetch(request));
 });

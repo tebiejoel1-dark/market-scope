@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -62,7 +62,6 @@ const navigationGroups = [
 
 export function Sidebar() {
   const pathname = usePathname();
-  const router = useRouter();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const { ref: asideRef, handlers: asideHandlers } = useGlassHover<HTMLElement>(true);
@@ -85,8 +84,7 @@ export function Sidebar() {
       // redirection garantie après tentative de fermeture de session
     } finally {
       setIsMobileMenuOpen(false);
-      router.push("/auth/login");
-      router.refresh();
+      window.location.assign("/auth/login");
     }
   };
 

@@ -139,32 +139,32 @@ const CATEGORY_LABELS: Record<string, string> = {
 
 const dashboardStyles = `
 .gd-app {
-  --gd-ink: #09090b;
-  --gd-muted: #52525b;
-  --gd-line: rgb(15 23 42 / 12%);
-  --gd-grid: rgb(15 23 42 / 15%);
-  --gd-rim: rgb(255 255 255 / 72%);
-  --gd-edge-light: rgb(255 255 255 / 92%);
-  --gd-edge-shade: rgb(15 23 42 / 12%);
-  --gd-gloss: rgb(255 255 255 / 58%);
-  --gd-frame: rgb(248 250 252 / 64%);
-  --gd-rail: rgb(255 255 255 / 72%);
-  --gd-card: rgb(255 255 255 / 72%);
-  --gd-card-light: rgb(255 255 255 / 55%);
-  --gd-raised: rgb(255 255 255 / 92%);
-  --gd-inner: rgb(15 23 42 / 5%);
+  --gd-ink: #17132a;
+  --gd-muted: #4a4168;
+  --gd-line: rgb(91 33 182 / 14%);
+  --gd-grid: rgb(91 33 182 / 15%);
+  --gd-rim: rgb(255 255 255 / 78%);
+  --gd-edge-light: rgb(255 255 255 / 95%);
+  --gd-edge-shade: rgb(23 19 42 / 10%);
+  --gd-gloss: rgb(255 255 255 / 62%);
+  --gd-frame: rgb(247 245 255 / 72%);
+  --gd-rail: rgb(255 255 255 / 78%);
+  --gd-card: rgb(255 255 255 / 80%);
+  --gd-card-light: rgb(255 255 255 / 65%);
+  --gd-raised: rgb(255 255 255 / 94%);
+  --gd-inner: rgb(91 33 182 / 6%);
   --gd-surface: #ffffff;
-  --gd-track: rgb(15 23 42 / 11%);
-  --gd-primary: #09090b;
-  --gd-primary-ink: #facc15;
-  --gd-pick: #facc15;
-  --gd-pick-ink: #09090b;
+  --gd-track: rgb(91 33 182 / 12%);
+  --gd-primary: #6D28D9;
+  --gd-primary-ink: #ffffff;
+  --gd-pick: #6D28D9;
+  --gd-pick-ink: #ffffff;
   --gd-coral: #dc2626;
   --gd-teal: #16a34a;
-  --gd-ochre: #b47800;
+  --gd-ochre: #6D28D9;
   --gd-graph-ink: #0891b2;
-  --gd-focus: #b47800;
-  --gd-dark-shadow: 15 23 42;
+  --gd-focus: #6D28D9;
+  --gd-dark-shadow: 23 19 42;
   inline-size: 100%;
   min-inline-size: 0;
   flex: 1 1 100%;
@@ -173,7 +173,7 @@ const dashboardStyles = `
   overflow: hidden;
   border-radius: 28px;
   border: 1px solid var(--gd-rim);
-  background: #e2e8f0;
+  background: #eee8fc;
   color: var(--gd-ink);
   color-scheme: light;
   font-family: "Manrope Variable", var(--font-jakarta), system-ui, sans-serif;
@@ -182,33 +182,33 @@ const dashboardStyles = `
   font-variant-numeric: tabular-nums;
 }
 .gd-app[data-theme="dark"] {
-  --gd-ink: #f4f4f5;
-  --gd-muted: #a1a1aa;
-  --gd-line: rgb(255 255 255 / 12%);
-  --gd-grid: rgb(255 255 255 / 12%);
-  --gd-rim: rgb(255 255 255 / 18%);
-  --gd-edge-light: rgb(255 255 255 / 26%);
-  --gd-edge-shade: rgb(0 0 0 / 42%);
-  --gd-gloss: rgb(250 204 21 / 10%);
-  --gd-frame: rgb(12 12 16 / 68%);
-  --gd-rail: rgb(17 17 20 / 74%);
-  --gd-card: rgb(19 19 24 / 68%);
-  --gd-card-light: rgb(255 255 255 / 7%);
-  --gd-raised: rgb(28 28 34 / 88%);
-  --gd-inner: rgb(255 255 255 / 6%);
-  --gd-surface: #111114;
-  --gd-track: rgb(255 255 255 / 13%);
-  --gd-primary: #facc15;
-  --gd-primary-ink: #09090b;
-  --gd-pick: #facc15;
-  --gd-pick-ink: #09090b;
-  --gd-coral: #ef4444;
-  --gd-teal: #22c55e;
-  --gd-ochre: #f59e0b;
-  --gd-graph-ink: #06b6d4;
-  --gd-focus: #facc15;
-  --gd-dark-shadow: 0 0 0;
-  background: #09090b;
+  --gd-ink: #f6f5ff;
+  --gd-muted: #c3bee0;
+  --gd-line: rgb(196 181 253 / 15%);
+  --gd-grid: rgb(196 181 253 / 14%);
+  --gd-rim: rgb(196 181 253 / 20%);
+  --gd-edge-light: rgb(255 255 255 / 22%);
+  --gd-edge-shade: rgb(8 7 18 / 38%);
+  --gd-gloss: rgb(167 139 250 / 12%);
+  --gd-frame: rgb(19 18 33 / 74%);
+  --gd-rail: rgb(27 25 46 / 80%);
+  --gd-card: rgb(29 27 50 / 74%);
+  --gd-card-light: rgb(196 181 253 / 8%);
+  --gd-raised: rgb(39 36 66 / 90%);
+  --gd-inner: rgb(196 181 253 / 8%);
+  --gd-surface: #1b192e;
+  --gd-track: rgb(196 181 253 / 16%);
+  --gd-primary: #7C3AED;
+  --gd-primary-ink: #ffffff;
+  --gd-pick: #7C3AED;
+  --gd-pick-ink: #ffffff;
+  --gd-coral: #f87171;
+  --gd-teal: #34d399;
+  --gd-ochre: #c4b5fd;
+  --gd-graph-ink: #22d3ee;
+  --gd-focus: #c4b5fd;
+  --gd-dark-shadow: 8 7 18;
+  background: #131221;
   color-scheme: dark;
 }
 
@@ -237,13 +237,13 @@ const dashboardStyles = `
 .gd-app::before {
   content: "";
   z-index: 0;
-  background: linear-gradient(120deg, rgb(255 255 255 / 48%), transparent 46%, rgb(250 204 21 / 12%) 78%, transparent 100%),
-    linear-gradient(0deg, rgb(248 250 252 / 55%), transparent 60%);
+  background: linear-gradient(120deg, rgb(255 255 255 / 54%), transparent 46%, rgb(124 58 237 / 12%) 78%, transparent 100%),
+    linear-gradient(0deg, rgb(247 245 255 / 60%), transparent 60%);
 }
-.gd-app[data-theme="dark"] .gd-background { filter: saturate(.55) brightness(.36) contrast(1.08); }
+.gd-app[data-theme="dark"] .gd-background { filter: saturate(.6) brightness(.44) contrast(1.06); }
 .gd-app[data-theme="dark"]::before {
-  background: linear-gradient(120deg, rgb(9 9 11 / 72%), transparent 45%, rgb(250 204 21 / 8%) 78%, transparent 100%),
-    linear-gradient(0deg, rgb(9 9 11 / 75%), transparent 62%);
+  background: linear-gradient(120deg, rgb(19 18 33 / 74%), transparent 45%, rgb(124 58 237 / 14%) 78%, transparent 100%),
+    linear-gradient(0deg, rgb(19 18 33 / 78%), transparent 62%);
 }
 .gd-surround {
   position: relative;
@@ -289,8 +289,8 @@ const dashboardStyles = `
 .gd-brand { display: flex; align-items: center; gap: 10px; min-inline-size: 0; padding-inline-start: 3px; }
 .gd-logo {
   inline-size: 35px; block-size: 35px; display: grid; place-items: center;
-  border-radius: 50%; background: #09090b; color: #facc15;
-  border: 1px solid rgb(250 204 21 / 35%);
+  border-radius: 50%; background: #19172e; color: #c4b5fd;
+  border: 1px solid rgb(167 139 250 / 40%);
   box-shadow: 0 2px 7px rgb(var(--gd-dark-shadow) / 16%);
   overflow: hidden;
 }
@@ -318,9 +318,9 @@ const dashboardStyles = `
   block-size: 25px;
   border-radius: 50%;
   background:
-    radial-gradient(ellipse at 32% 24%, #fefce8 6%, #facc15 34%, transparent 62%),
-    radial-gradient(ellipse at 68% 58%, #eab308, #52525b 58%, #09090b 84%);
-  box-shadow: inset 0 0 0 .75px rgb(250 204 21 / 75%), 0 0 0 3px rgb(250 204 21 / 12%), 0 2px 8px rgb(0 0 0 / 30%);
+    radial-gradient(ellipse at 32% 24%, #f5f3ff 6%, #c4b5fd 34%, transparent 62%),
+    radial-gradient(ellipse at 68% 58%, #7C3AED, #4C1D95 58%, #1e1b4b 84%);
+  box-shadow: inset 0 0 0 .75px rgb(196 181 253 / 75%), 0 0 0 3px rgb(124 58 237 / 16%), 0 2px 8px rgb(8 7 18 / 30%);
 }
 .gd-prompt {
   overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
@@ -424,12 +424,12 @@ const dashboardStyles = `
 .gd-metric { display: flex; flex-direction: column; justify-content: space-between; min-block-size: 112px; padding: 11px 12px; }
 .gd-metric[data-tone="teal"] {
   --gd-coral: #fecaca;
-  --gd-teal: #fde047;
-  --gd-muted: #d4d4d8;
+  --gd-teal: #6ee7b7;
+  --gd-muted: #ddd6fe;
   color: #ffffff;
-  border-color: rgb(250 204 21 / 42%);
-  background: radial-gradient(ellipse at 5% -20%, rgb(250 204 21 / 28%), transparent 68%), linear-gradient(145deg, #18181b, #09090b);
-  box-shadow: inset 0 1px 2px rgb(250 204 21 / 28%), 0 6px 14px rgb(0 0 0 / 28%);
+  border-color: rgb(167 139 250 / 45%);
+  background: radial-gradient(ellipse at 5% -20%, rgb(124 58 237 / 38%), transparent 68%), linear-gradient(145deg, #2b2350, #191533);
+  box-shadow: inset 0 1px 2px rgb(196 181 253 / 30%), 0 6px 14px rgb(8 7 18 / 28%);
 }
 .gd-metric-head { display: flex; justify-content: space-between; align-items: center; gap: 4px; min-inline-size: 0; font-size: 11px; font-weight: 740; }
 .gd-metric-icon, .gd-list-icon {
@@ -438,7 +438,7 @@ const dashboardStyles = `
   background: var(--gd-inner); box-shadow: inset 0 1px 0 var(--gd-gloss);
 }
 .gd-metric-icon svg, .gd-list-icon svg { width: 14px; height: 14px; }
-.gd-metric[data-tone="teal"] .gd-metric-icon { background: rgb(250 204 21 / 16%); color: #facc15; }
+.gd-metric[data-tone="teal"] .gd-metric-icon { background: rgb(167 139 250 / 20%); color: #c4b5fd; }
 .gd-metric-value { display: block; font-size: clamp(22px, 2.35vw, 34px); line-height: 1.05; margin-block: 3px 7px; letter-spacing: -.045em; font-weight: 815; }
 .gd-summary .gd-metric-value { font-size: clamp(20px, 2vw, 30px); }
 .gd-metric-caption, .gd-balance-change { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; color: var(--gd-muted); font-size: 10px; font-weight: 680; }
@@ -619,7 +619,7 @@ const dashboardStyles = `
 .gd-dialog-backdrop {
   position: fixed; inset: 0; z-index: 60;
   display: flex; align-items: center; justify-content: center; padding: 16px;
-  background: rgb(9 9 11 / 62%); backdrop-filter: blur(8px);
+  background: rgb(14 13 26 / 68%); backdrop-filter: blur(8px);
 }
 .gd-dialog {
   max-inline-size: min(calc(100% - 16px), 495px); inline-size: 100%;

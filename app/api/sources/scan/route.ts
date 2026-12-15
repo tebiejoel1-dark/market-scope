@@ -48,6 +48,19 @@ export async function POST(req: Request) {
       source_id?: string;
     };
 
+    if (
+      body.source_id !== undefined &&
+      (typeof body.source_id !== "string" ||
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+          body.source_id
+        ))
+    ) {
+      return NextResponse.json(
+        { error: "Identifiant de source invalide." },
+        { status: 400, headers: { "Cache-Control": "no-store" } }
+      );
+    }
+
     // ── Sécurité : forcer le workspace depuis la session, ignorer le body ──
     const workspaceId = await getWorkspaceId(supabase);
     if (!workspaceId) {
@@ -71,7 +84,7 @@ export async function POST(req: Request) {
     const { data: sources, error: srcError } = await sourcesQuery;
     if (srcError) {
       return NextResponse.json(
-        { error: srcError.message },
+        { error: "Impossible de charger les sources à scanner." },
         { status: 500, headers: { "Cache-Control": "no-store" } }
       );
     }

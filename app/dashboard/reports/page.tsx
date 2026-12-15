@@ -250,8 +250,8 @@ export default function ReportsPage() {
 
       setReports((prev) => [data, ...prev]);
       setViewingReport(data);
-    } catch (err: any) {
-      setErrorMessage(err.message || "Erreur lors de la génération du rapport.");
+    } catch {
+      setErrorMessage("Erreur lors de la génération du rapport.");
     } finally {
       setGenerating(false);
     }

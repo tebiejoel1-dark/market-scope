@@ -187,7 +187,7 @@ export default function OffersPage() {
       .single();
 
     if (error || !inserted) {
-      setErrorMsg(error?.message || "Impossible d'enregistrer l'offre.");
+      setErrorMsg("Impossible d'enregistrer cette offre. Vérifiez les informations saisies.");
       setSaving(false);
       return;
     }

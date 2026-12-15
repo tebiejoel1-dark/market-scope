@@ -103,7 +103,7 @@ export function DashboardSkeleton({
     <div className="space-y-6 animate-fade-in" role="status" aria-live="polite">
       <div className="glass flex items-center justify-between rounded-xl px-4 py-3">
         <div className="flex items-center gap-3">
-          <div className="relative flex h-7 w-7 items-center justify-center rounded-lg bg-[#09090B] ring-1 ring-dyvox-yellow/30">
+          <div className="relative flex h-7 w-7 items-center justify-center rounded-lg bg-[#19172e] ring-1 ring-dyvox-yellow/30">
             <img src={BRAND_MARK_PATH} alt={BRAND_NAME} className="h-5 w-5 rounded" />
           </div>
           <div>

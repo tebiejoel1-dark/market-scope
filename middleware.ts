@@ -3,6 +3,15 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
+function redirectWithCookies(targetUrl: URL, sourceResponse: NextResponse): NextResponse {
+  const redirectRes = NextResponse.redirect(targetUrl);
+  sourceResponse.cookies.getAll().forEach((cookie) => {
+    redirectRes.cookies.set(cookie);
+  });
+  redirectRes.headers.set("Cache-Control", "no-store, private");
+  return redirectRes;
+}
+
 export async function middleware(request: NextRequest) {
   const response = NextResponse.next({
     request: {
@@ -59,14 +68,19 @@ export async function middleware(request: NextRequest) {
   if (isDashboard && !user) {
     const loginUrl = new URL("/auth/login", request.nextUrl.origin);
     // ── Sécurité : valider le redirect pour empêcher l'open redirect ──
-    if (pathname.startsWith("/dashboard")) {
+    if (pathname.startsWith("/dashboard") && !pathname.startsWith("//")) {
       loginUrl.searchParams.set("redirectTo", pathname);
     }
-    return NextResponse.redirect(loginUrl);
+    return redirectWithCookies(loginUrl, response);
   }
 
   if (isAuth && user) {
-    return NextResponse.redirect(new URL("/dashboard", request.nextUrl.origin));
+    return redirectWithCookies(new URL("/dashboard", request.nextUrl.origin), response);
+  }
+
+  // Si utilisateur déjà connecté sur la page d'accueil (/), redirection automatique vers le dashboard
+  if (pathname === "/" && user) {
+    return redirectWithCookies(new URL("/dashboard", request.nextUrl.origin), response);
   }
 
   if (isDashboard || isProtectedApi) {
@@ -78,6 +92,7 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
+    "/",
     "/dashboard/:path*",
     "/auth/:path*",
     "/api/assistant/:path*",

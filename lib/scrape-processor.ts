@@ -408,7 +408,7 @@ export async function processMonitoredSourceScan(
       offers: scrape.offers,
       published_at: scrape.publishedAt ?? null,
       change_created: false,
-      error: snapError.message,
+      error: "Impossible d'enregistrer la capture de cette source.",
     };
   }
 

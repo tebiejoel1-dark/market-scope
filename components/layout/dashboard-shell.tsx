@@ -253,7 +253,7 @@ export function DashboardShell({
           />
 
           {/* Dock flottant compact et centré Liquid Glass (Accueil / Analytique / Compte) */}
-          <div className="px-3 sm:px-6 lg:px-8 pt-3 flex justify-center max-w-[1440px] w-full mx-auto no-print">
+          <div className="px-3 sm:px-6 lg:px-8 pt-3 flex flex-col sm:flex-row items-center justify-center gap-2 max-w-[1440px] w-full mx-auto no-print">
             <LiquidGlassTabBar
               labels={["Accueil", "Analytique", "Compte"]}
               defaultIndex={activeTab}
@@ -261,26 +261,23 @@ export function DashboardShell({
               onChange={handleTabChange}
             />
             {canInstall && !isInstalled && (
-              <button
-                type="button"
-                onClick={install}
-                className="ml-4 inline-flex items-center gap-1.5 rounded-xl bg-dyvox-brand px-3 py-2 text-xs sm:text-sm font-bold text-white hover:bg-violet-600 shadow-dyvox-glow transition-all duration-200 active:scale-[0.98] whitespace-nowrap"
-                aria-label={isIOS ? t(language, "pwa_install_ios") : t(language, "pwa_install")}
-              >
-                <Download className="w-3 h-3" />
-                <span className="hidden sm:inline">
-                  {isIOS ? t(language, "pwa_install_ios") : t(language, "pwa_install")}
-                </span>
-                {isIOS && iosInstructionsShown && (
-                  <span className="ml-2 text-[10px] opacity-75">
-                    {t(language, "pwa_ios_step1")}
+              <div className="flex flex-col items-center">
+                <button
+                  type="button"
+                  onClick={install}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-dyvox-brand px-3 py-2 text-xs font-bold text-white hover:bg-violet-600 shadow-dyvox-glow transition-all duration-200 active:scale-[0.98] whitespace-nowrap"
+                  aria-label={isIOS ? t(language, "pwa_install_ios") : t(language, "pwa_install")}
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>
+                    {isIOS ? t(language, "pwa_install_ios") : t(language, "pwa_install")}
                   </span>
+                </button>
+                {isIOS && iosInstructionsShown && (
+                  <p className="text-[10px] text-dyvox-muted mt-1 text-center">
+                    {t(language, "pwa_ios_step1")} → {t(language, "pwa_ios_step2")}
+                  </p>
                 )}
-              </button>
-            )}
-            {isIOS && iosInstructionsShown && (
-              <div className="text-[10px] text-dyvox-muted mt-1">
-                {t(language, "pwa_ios_step2")}
               </div>
             )}
           </div>

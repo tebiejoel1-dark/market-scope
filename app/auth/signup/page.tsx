@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   Mail, Lock, Eye, EyeOff, Building2, Globe, Briefcase,
@@ -21,8 +20,6 @@ import {
 } from "@/lib/validation";
 
 export default function SignupPage() {
-  const router = useRouter();
-
   const [formData, setFormData] = useState({
     company_name: "",
     website_url: "",
@@ -157,8 +154,12 @@ export default function SignupPage() {
         return;
       }
 
-      router.push("/dashboard");
-      router.refresh();
+      if (json.requires_manual_login) {
+        window.location.assign("/auth/login");
+        return;
+      }
+
+      window.location.assign("/dashboard");
     } catch {
       setErrorMessage("Erreur inattendue lors de l'inscription.");
       setIsLoading(false);
@@ -169,8 +170,8 @@ export default function SignupPage() {
     <div className="min-h-screen flex flex-col bg-dyvox-dark text-dyvox-text">
       <nav className="glass sticky top-0 z-30 border-x-0 border-t-0 rounded-none">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-between h-16">
-          <Link href="/">
-            <BrandLogo size="sm" />
+          <Link href="/" className="shrink-0">
+            <BrandLogo size="sm" compactMobile />
           </Link>
           <div className="flex items-center gap-4">
             <Link
@@ -466,12 +467,12 @@ export default function SignupPage() {
 
               <button
                 type="submit"
-                disabled={isLoading || !formCheck.success}
+                disabled={isLoading}
                 className="group w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl font-bold text-sm text-white bg-dyvox-brand hover:bg-violet-600 focus:outline-none focus:ring-2 focus:ring-dyvox-yellow/60 transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-dyvox-glow mt-2 active:scale-[0.98]"
               >
                 {isLoading ? (
                   <>
-                    <span className="w-4 h-4 rounded-full border-2 border-dyvox-yellow border-t-transparent animate-spin" />
+                    <span className="w-4 h-4 rounded-full border-2 border-white border-t-transparent animate-spin" />
                     Création en cours…
                   </>
                 ) : (
