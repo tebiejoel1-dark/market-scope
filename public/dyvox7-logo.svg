@@ -1,0 +1,11 @@
+<svg width="240" height="52" viewBox="0 0 240 52" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect x="2" y="4" width="44" height="44" rx="12" fill="#09090B"/>
+  <rect x="3" y="5" width="42" height="42" rx="11" stroke="#FACC15" stroke-opacity="0.4" stroke-width="1.5"/>
+  <circle cx="24" cy="26" r="14" stroke="#FACC15" stroke-width="1.6" stroke-opacity="0.3"/>
+  <path d="M24 10V14M24 38V42M8 26H12M36 26H40" stroke="#FACC15" stroke-width="1.8" stroke-linecap="round"/>
+  <path d="M16 32.5L22 19L27 27.5L32.5 18" stroke="#FACC15" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="32.5" cy="18" r="2.5" fill="#FACC15"/>
+  <circle cx="16" cy="32.5" r="2" fill="#FFFFFF"/>
+  <text x="58" y="25" fill="#F4F4F5" font-family="system-ui, -apple-system, sans-serif" font-size="16" font-weight="800" letter-spacing="-0.02em">MarketScope</text>
+  <text x="58" y="40" fill="#FACC15" font-family="monospace" font-size="10" font-weight="700" letter-spacing="0.18em">VEILLE MARCHE</text>
+</svg>

@@ -1,0 +1,408 @@
+import { NextResponse } from "next/server";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { cookies } from "next/headers";
+
+async function getWorkspaceId(supabase: any): Promise<string | null> {
+  const { data: { user }, error } = await supabase.auth.getUser();
+  if (error || !user) return null;
+
+  const { data: membership } = await supabase
+    .from("workspace_members")
+    .select("workspace_id")
+    .eq("user_id", user.id)
+    .limit(1)
+    .maybeSingle();
+
+  return membership?.workspace_id ?? null;
+}
+
+function formatDate(iso: string | null): string {
+  if (!iso) return "date inconnue";
+  try {
+    return new Date(iso).toLocaleDateString("fr-FR");
+  } catch {
+    return iso;
+  }
+}
+
+function buildAssistantAnswer(
+  message: string,
+  company: any | null,
+  competitors: any[],
+  recentChanges: any[],
+  recentOffers: any[],
+  recentAnalyses: any[],
+  priceHistory: any[],
+  snapshotsCount: number
+): { answer: string; sources: Array<{ label: string; url: string }>; missingContext: boolean } {
+  const lowered = message.toLowerCase();
+  const sources: Array<{ label: string; url: string }> = [];
+
+  for (const c of competitors) {
+    if (c.website_url) sources.push({ label: c.name, url: c.website_url });
+  }
+
+  let answer = "";
+  let missingContext = false;
+
+  if (
+    lowered.includes("bonjour") ||
+    lowered.includes("salut") ||
+    lowered.includes("aide") ||
+    lowered.includes("que peux-tu")
+  ) {
+    answer =
+      "Je suis votre assistant de veille concurrentielle. Je réponds uniquement à partir des informations collectées dans votre espace (" +
+      `${competitors.length} concurrent(s), ${recentChanges.length} changement(s), ${snapshotsCount} capture(s)).\n\n` +
+      "Exemples de questions :\n" +
+      "• Quelles sont les principales nouveautés de mes concurrents ?\n" +
+      "• Quel concurrent a modifié ses tarifs récemment ?\n" +
+      "• Compare les offres et positionnements de mes concurrents.\n" +
+      "• Quelles fonctionnalités ont été ajoutées ce mois-ci ?\n" +
+      "• Quels sujets devrais-je examiner en priorité ?";
+    return {
+      answer,
+      sources: sources.slice(0, 5),
+      missingContext: competitors.length === 0 && recentChanges.length === 0,
+    };
+  }
+
+  if (company) {
+    answer += `Entreprise de référence : ${company.company_name} (${company.sector || "secteur non renseigné"}).\n`;
+    if (company.website_url) sources.push({ label: company.company_name, url: company.website_url });
+  }
+
+  // Changements récents / nouveautés / résumés
+  if (
+    lowered.includes("changement") ||
+    lowered.includes("nouveaut") ||
+    lowered.includes("dernier") ||
+    lowered.includes("récent") ||
+    lowered.includes("semaine") ||
+    lowered.includes("mois") ||
+    lowered.includes("résume") ||
+    lowered.includes("évolution")
+  ) {
+    if (recentChanges.length === 0) {
+      missingContext = true;
+      answer += "\nAucun changement n'a encore été détecté pour vos concurrents.";
+    } else {
+      answer += "\nPrincipaux changements détectés :\n";
+      for (const c of recentChanges.slice(0, 6)) {
+        const comp = competitors.find((x) => x.id === c.competitor_id);
+        answer += `- [${comp?.name || "Concurrent"}] ${c.title || c.summary || "Événement"} (${c.importance || "moyenne"}) — détecté le ${formatDate(c.detected_at)}.\n`;
+        if (c.source_url) sources.push({ label: comp?.name || "Source", url: c.source_url });
+        else if (comp?.website_url) sources.push({ label: comp.name, url: comp.website_url });
+      }
+    }
+  }
+
+  // Fonctionnalités & produits ajoutés
+  if (lowered.includes("fonctionnalit") || lowered.includes("produit")) {
+    const featChanges = recentChanges.filter(
+      (c) => c.category === "fonctionnalite" || c.category === "produit"
+    );
+    if (featChanges.length === 0) {
+      missingContext = true;
+      answer += "\nAucune évolution produit ou fonctionnalité n'a encore été relevée.";
+    } else {
+      answer += "\nNouveautés produits & fonctionnalités :\n";
+      for (const c of featChanges.slice(0, 5)) {
+        const comp = competitors.find((x) => x.id === c.competitor_id);
+        answer += `- ${comp?.name || "Acteur"} : ${c.title} — ${c.summary}\n`;
+        if (c.source_url) sources.push({ label: comp?.name || "Source produit", url: c.source_url });
+      }
+    }
+  }
+
+  // Prix / tarifs / hausses / baisses
+  if (
+    lowered.includes("prix") ||
+    lowered.includes("tarif") ||
+    lowered.includes("coût") ||
+    lowered.includes("hausse") ||
+    lowered.includes("baisse")
+  ) {
+    const priceChanges = recentChanges.filter((c) => c.category === "prix");
+    if (priceChanges.length === 0 && recentOffers.length === 0 && priceHistory.length === 0) {
+      missingContext = true;
+      answer += "\nAucune information tarifaire vérifiée n'est encore disponible.";
+    } else {
+      answer += "\nMouvements et repères tarifaires :\n";
+      for (const h of priceHistory.slice(0, 5)) {
+        answer += `- Variation (${h.change_type}) : ${h.previous_price ?? "—"} → ${h.new_price ?? "—"} ${h.currency || ""} le ${formatDate(h.observed_at)}.\n`;
+        if (h.source_url) sources.push({ label: "Source tarif", url: h.source_url });
+      }
+      for (const c of priceChanges.slice(0, 4)) {
+        const comp = competitors.find((x) => x.id === c.competitor_id);
+        answer += `- [${comp?.name || "Concurrent"}] ${c.title || c.summary} — ${formatDate(c.detected_at)}.\n`;
+        if (c.source_url) sources.push({ label: comp?.name || "Source", url: c.source_url });
+      }
+      for (const o of recentOffers.slice(0, 5)) {
+        const comp = competitors.find((x) => x.id === o.competitor_id);
+        answer += `- ${comp?.name ? `${comp.name} · ` : ""}${o.offer_name} : ${o.price_amount ?? "non confirmé"} ${o.currency || ""} (${o.billing_period || "période non précisée"}) — observé le ${formatDate(o.last_observed_at)}.\n`;
+        if (o.source_url) sources.push({ label: o.offer_name, url: o.source_url });
+      }
+    }
+  }
+
+  // Comparaison de concurrents / offres
+  if (lowered.includes("compar") || lowered.includes("différence")) {
+    if (competitors.length < 2) {
+      missingContext = true;
+      answer += "\nAu moins deux concurrents suivis sont nécessaires pour dresser une comparaison.";
+    } else {
+      answer += "\nComparaison synthétique des acteurs suivis :\n";
+      for (const c of competitors.slice(0, 6)) {
+        const compOffers = recentOffers.filter((o) => o.competitor_id === c.id);
+        const latestOffer = compOffers[0];
+        answer += `- ${c.name} (${c.sector || "secteur n/a"}, priorité ${c.priority}) : ${
+          latestOffer
+            ? `${latestOffer.offer_name} à ${latestOffer.price_amount ?? "?"} ${latestOffer.currency || ""}`
+            : "aucune offre tarifaire collectée pour l'instant"
+        }.\n`;
+      }
+    }
+  }
+
+  // Priorités / recommandations / actions
+  if (
+    lowered.includes("priorit") ||
+    lowered.includes("recommand") ||
+    lowered.includes("action") ||
+    lowered.includes("examiner") ||
+    lowered.includes("avantage")
+  ) {
+    const highPriorityChanges = recentChanges.filter(
+      (c) => c.importance === "critique" || c.importance === "elevee"
+    );
+    if (highPriorityChanges.length === 0 && recentAnalyses.length === 0) {
+      missingContext = true;
+      answer += "\nAucune alerte critique ni analyse stratégique n'est encore enregistrée pour prioriser.";
+    } else {
+      answer += "\nSujets prioritaires & recommandations issues des analyses :\n";
+      for (const ch of highPriorityChanges.slice(0, 4)) {
+        const comp = competitors.find((x) => x.id === ch.competitor_id);
+        answer += `- [${ch.importance?.toUpperCase()}] ${comp?.name || ""} : ${ch.title}\n`;
+      }
+      for (const a of recentAnalyses.slice(0, 4)) {
+        const rec = (a.recommendations ?? [])[0];
+        if (rec) answer += `- Piste d'action : ${rec}\n`;
+      }
+    }
+  }
+
+  // Concurrents / marchés / segments
+  if (lowered.includes("concurrent") || lowered.includes("marché") || lowered.includes("segment")) {
+    if (competitors.length === 0) {
+      missingContext = true;
+      answer += "\nAucun concurrent n'est encore configuré dans votre espace.";
+    } else {
+      answer += `\nConcurrents suivis (${competitors.length}) :\n`;
+      for (const c of competitors.slice(0, 10)) {
+        answer += `- ${c.name}${c.sector ? " — " + c.sector : ""}${c.main_market ? " (" + c.main_market + ")" : ""} · priorité ${c.priority || "moyenne"}.\n`;
+        if (c.website_url) sources.push({ label: c.name, url: c.website_url });
+      }
+    }
+  }
+
+  // Offres commerciales
+  if (lowered.includes("offre") || lowered.includes("promo")) {
+    if (recentOffers.length === 0) {
+      missingContext = true;
+      answer += "\nAucune offre commerciale n'a encore été enregistrée.";
+    } else {
+      answer += "\nOffres commerciales observées :\n";
+      for (const o of recentOffers.slice(0, 6)) {
+        const comp = competitors.find((x) => x.id === o.competitor_id);
+        answer += `- ${comp?.name ? `${comp.name} · ` : ""}${o.offer_name} : ${o.price_amount ?? "non confirmé"} ${o.currency || ""} — ${o.promotion_text || "aucune promotion"} (${o.certainty}).\n`;
+        if (o.source_url) sources.push({ label: o.offer_name, url: o.source_url });
+      }
+    }
+  }
+
+  if (
+    !answer ||
+    answer.trim() ===
+      (company ? `Entreprise de référence : ${company.company_name} (${company.sector || "secteur non renseigné"}).` : "")
+  ) {
+    if (recentChanges.length === 0 && competitors.length === 0) {
+      missingContext = true;
+      answer +=
+        "\nVotre espace ne contient pas encore assez de données collectées. Ajoutez des concurrents et lancez un scan de sources pour obtenir des synthèses sourcées.";
+    } else {
+      answer += `\nVoici un aperçu rapide de votre espace (${competitors.length} concurrents, ${recentChanges.length} changements, ${recentOffers.length} offres). Posez une question sur les nouveautés, les tarifs, une comparaison ou les priorités du mois.`;
+    }
+  }
+
+  const uniqueSources = sources
+    .filter((s) => Boolean(s.url))
+    .filter((s, i, self) => i === self.findIndex((t) => t.url === s.url && t.label === s.label))
+    .slice(0, 8);
+
+  return { answer: answer.trim(), sources: uniqueSources, missingContext };
+}
+
+export async function POST(req: Request) {
+  try {
+    const supabase = createServerSupabaseClient();
+
+    // ── Rate limiting : 20 messages / 5 min par IP ──
+    const ip = getClientIp(req);
+    const rate = checkRateLimit(`chat:${ip}`, 20, 5 * 60 * 1000);
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: `Trop de messages. Réessayez dans ${Math.ceil(rate.retryAfterSeconds / 60)} minute(s).` },
+        { status: 429, headers: { "Cache-Control": "no-store", "Retry-After": String(rate.retryAfterSeconds) } }
+      );
+    }
+
+    const body = (await req.json()) as {
+      message: string;
+      thread_id?: string;
+    };
+
+    const { message } = body;
+    if (!message || typeof message !== "string") {
+      return NextResponse.json({ error: "Message requis." }, { status: 400, headers: { "Cache-Control": "no-store" } });
+    }
+
+    // ── Sécurité : limiter la taille du message (anti-DoS) ──
+    if (message.length > 4000) {
+      return NextResponse.json(
+        { error: "Le message est trop long (4 000 caractères max.)." },
+        { status: 400, headers: { "Cache-Control": "no-store" } }
+      );
+    }
+
+    // ── Sécurité : forcer le workspace depuis la session, ignorer le body ──
+    const workspaceId = await getWorkspaceId(supabase);
+    if (!workspaceId) {
+      return NextResponse.json(
+        { error: "Workspace non identifié. Utilisateur non connecté." },
+        { status: 401 }
+      );
+    }
+
+    // Récupérer ou créer un thread
+    let threadId = body.thread_id;
+    if (!threadId) {
+      const { data: newThread, error: tErr } = await supabase
+        .from("assistant_threads")
+        .insert({
+          workspace_id: workspaceId,
+          user_id: (await supabase.auth.getUser()).data?.user?.id ?? null,
+          title: message.slice(0, 60),
+        })
+        .select("id")
+        .single();
+      if (tErr) return NextResponse.json({ error: "Impossible de créer le fil de discussion." }, { status: 500, headers: { "Cache-Control": "no-store" } });
+      threadId = newThread.id;
+    } else {
+      // Vérifier que le thread appartient au workspace
+      const { data: existing } = await supabase
+        .from("assistant_threads")
+        .select("id")
+        .eq("id", threadId)
+        .eq("workspace_id", workspaceId)
+        .single();
+      if (!existing) {
+        return NextResponse.json({ error: "Thread introuvable." }, { status: 404 });
+      }
+    }
+
+    // Sauvegarder le message utilisateur
+    await supabase.from("assistant_messages").insert({
+      workspace_id: workspaceId,
+      thread_id: threadId,
+      role: "user",
+      content: message,
+      insufficient_data: false,
+      cited_sources: [],
+      created_at: new Date().toISOString(),
+    });
+
+    // Récupérer le contexte métier
+    const [companyRes, compRes, changeRes, offerRes, snapRes, analysisRes, priceHistRes] = await Promise.all([
+      supabase.from("company_profiles").select("*").eq("workspace_id", workspaceId).maybeSingle(),
+      supabase.from("competitors").select("*").eq("workspace_id", workspaceId),
+      supabase
+        .from("change_events")
+        .select("*")
+        .eq("workspace_id", workspaceId)
+        .order("detected_at", { ascending: false })
+        .limit(15),
+      supabase.from("offer_records").select("*").eq("workspace_id", workspaceId).order("last_observed_at", { ascending: false }).limit(15),
+      supabase.from("source_snapshots").select("id").eq("workspace_id", workspaceId),
+      supabase.from("ai_analyses").select("*").eq("workspace_id", workspaceId).order("created_at", { ascending: false }).limit(10),
+      supabase.from("offer_price_history").select("*").eq("workspace_id", workspaceId).order("observed_at", { ascending: false }).limit(10),
+    ]);
+
+    const company = companyRes.data ?? null;
+    const competitors: any[] = compRes.data ?? [];
+    const recentChanges: any[] = changeRes.data ?? [];
+    const recentOffers: any[] = offerRes.data ?? [];
+    const recentAnalyses: any[] = analysisRes.data ?? [];
+    const priceHistory: any[] = priceHistRes.data ?? [];
+    const snapshotsCount = snapRes.data?.length ?? 0;
+
+    // Générer la réponse
+    const { answer, sources, missingContext } = buildAssistantAnswer(
+      message,
+      company,
+      competitors,
+      recentChanges,
+      recentOffers,
+      recentAnalyses,
+      priceHistory,
+      snapshotsCount
+    );
+
+    const insufficientData =
+      missingContext ||
+      (competitors.length === 0 &&
+        recentChanges.length === 0 &&
+        recentOffers.length === 0 &&
+        !company);
+
+    // Sauvegarder la réponse assistant
+    const { data: msgRes, error: msgError } = await supabase
+      .from("assistant_messages")
+      .insert({
+        workspace_id: workspaceId,
+        thread_id: threadId,
+        role: "assistant",
+        content: answer,
+        insufficient_data: insufficientData,
+        cited_sources: sources,
+        created_at: new Date().toISOString(),
+      })
+      .select("id, created_at")
+      .single();
+
+    if (msgError) {
+      return NextResponse.json({ error: "Impossible d'enregistrer la réponse." }, { status: 500, headers: { "Cache-Control": "no-store" } });
+    }
+
+    // Mettre à jour le thread
+    await supabase
+      .from("assistant_threads")
+      .update({ updated_at: new Date().toISOString() })
+      .eq("id", threadId);
+
+    return NextResponse.json({
+      thread_id: threadId,
+      message_id: msgRes.id,
+      answer,
+      insufficient_data: insufficientData,
+      sources,
+      created_at: msgRes.created_at,
+    });
+  } catch {
+    return NextResponse.json(
+      { error: "Erreur inattendue de l'assistant." },
+      { status: 500, headers: { "Cache-Control": "no-store" } }
+    );
+  }
+}
