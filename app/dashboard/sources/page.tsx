@@ -61,7 +61,7 @@ const STATUS_COLORS: Record<string, string> = {
   active: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30",
   error: "bg-red-500/15 text-red-600 dark:text-red-400 border-red-500/30",
   pending: "bg-dyvox-dark text-dyvox-muted border-dyvox-border",
-  blocked: "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30",
+  blocked: "bg-violet-500/15 text-violet-600 dark:text-violet-400 border-violet-500/30",
   paused: "bg-dyvox-dark text-dyvox-muted border-dyvox-border",
 };
 

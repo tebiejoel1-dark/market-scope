@@ -273,7 +273,7 @@ export function UsageGuideModal({
                     onClick={() => setActiveTab(tab.id)}
                     className={cn(
                       "relative inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-colors",
-                      active ? "text-dyvox-ink" : "text-dyvox-muted hover:text-dyvox-text"
+                      active ? "text-white" : "text-dyvox-muted hover:text-dyvox-text"
                     )}
                   >
                     {active && (
@@ -374,7 +374,7 @@ export function UsageGuideModal({
                   <button
                     type="button"
                     onClick={() => setActiveTab(GUIDE_TABS[currentIndex + 1].id)}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-dyvox-brand px-4 py-2 text-xs font-bold text-dyvox-ink hover:bg-[#EAB308] active:scale-[0.98] transition-all"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-dyvox-brand px-4 py-2 text-xs font-bold text-white hover:bg-violet-600 active:scale-[0.98] transition-all"
                   >
                     Suivant
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -393,7 +393,7 @@ export function UsageGuideModal({
                     <button
                       type="button"
                       onClick={onClose}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-dyvox-brand px-4 py-2 text-xs font-bold text-dyvox-ink hover:bg-[#EAB308] active:scale-[0.98] transition-all"
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-dyvox-brand px-4 py-2 text-xs font-bold text-white hover:bg-violet-600 active:scale-[0.98] transition-all"
                     >
                       {firstVisitMode ? "Terminer l'onboarding" : "Compris"}
                       <ArrowRight className="w-3.5 h-3.5" />

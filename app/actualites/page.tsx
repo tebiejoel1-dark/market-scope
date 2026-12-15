@@ -21,6 +21,9 @@ import {
   type MarketTrendPoint,
 } from "@/components/market/market-trends-chart";
 import { BRAND_NAME, STUDIO_MEDIA } from "@/lib/config";
+import { useLanguage, t, type Language } from "@/lib/language-provider";
+
+export const dynamic = "force-dynamic";
 
 interface MarketNewsEvent {
   id: string;
@@ -51,23 +54,23 @@ interface MarketNewsResponse {
 }
 
 const CATEGORY_FILTERS = [
-  { id: "all", label: "Tous les signaux" },
-  { id: "actualite", label: "Actualités" },
-  { id: "prix", label: "Prix & Tarifs" },
-  { id: "offre", label: "Offres" },
-  { id: "produit", label: "Produits" },
-  { id: "fonctionnalite", label: "Fonctionnalités" },
-  { id: "communication", label: "Communication" },
+  { id: "all", labelKey: "news_cat_all" },
+  { id: "actualite", labelKey: "news_cat_news" },
+  { id: "prix", labelKey: "news_cat_pricing" },
+  { id: "offre", labelKey: "news_cat_offers" },
+  { id: "produit", labelKey: "news_cat_products" },
+  { id: "fonctionnalite", labelKey: "news_cat_features" },
+  { id: "communication", labelKey: "news_cat_communication" },
 ];
 
 const CATEGORY_BADGES: Record<string, string> = {
-  actualite: "Actualité marché",
-  prix: "Mouvement tarifaire",
-  offre: "Évolution d'offre",
-  produit: "Lancement produit",
-  fonctionnalite: "Nouvelle fonctionnalité",
-  communication: "Communication",
-  page: "Page surveillée",
+  actualite: "news_badge_news",
+  prix: "news_badge_pricing",
+  offre: "news_badge_offers",
+  produit: "news_badge_products",
+  fonctionnalite: "news_badge_features",
+  communication: "news_badge_communication",
+  page: "news_badge_page",
 };
 
 function formatDateTimeFr(iso: string) {
@@ -85,6 +88,11 @@ function formatDateTimeFr(iso: string) {
 }
 
 export default function ActualitesPage() {
+  const { language } = useLanguage();
+  const T = (key: string, ...args: any[]): string => {
+    return t(language, key, ...args).replace(/{brand}/g, BRAND_NAME);
+  };
+
   const [period, setPeriod] = useState<"7j" | "14j" | "30j">("14j");
   const [category, setCategory] = useState("all");
   const [loading, setLoading] = useState(true);
@@ -114,23 +122,23 @@ export default function ActualitesPage() {
           { cache: "no-store" }
         );
         if (!res.ok) {
-          throw new Error("Impossible de récupérer les actualités du marché.");
+          throw new Error(T("news_no_history_action"));
         }
         const json = (await res.json()) as MarketNewsResponse;
         setPayload(json);
       } catch (err: any) {
-        setErrorMsg(err?.message || "Erreur lors du chargement.");
+        setErrorMsg(err?.message || T("news_no_history_action"));
       } finally {
         setLoading(false);
       }
     },
-    []
+    [T]
   );
 
   useEffect(() => {
     setLoading(true);
     fetchMarketNews(period, category);
-  }, [category, fetchMarketNews, period]);
+  }, [category, fetchMarketNews, period, T]);
 
   const handleRefresh = async () => {
     setRefreshing(true);
@@ -144,7 +152,7 @@ export default function ActualitesPage() {
         });
         if (!res.ok) {
           const j = await res.json().catch(() => ({}));
-          throw new Error(j.error || "Actualisation impossible.");
+          throw new Error(j.error || T("news_no_history_action"));
         }
         const json = (await res.json()) as MarketNewsResponse;
         setPayload(json);
@@ -152,7 +160,7 @@ export default function ActualitesPage() {
         await fetchMarketNews(period, category);
       }
     } catch (err: any) {
-      setErrorMsg(err?.message || "Erreur lors de l'actualisation.");
+      setErrorMsg(err?.message || T("news_no_history_action"));
     } finally {
       setRefreshing(false);
     }
@@ -169,6 +177,16 @@ export default function ActualitesPage() {
       { total: 0, news: 0, pricing: 0, product: 0 }
     );
   }, [payload.series]);
+
+  const categoryFilterLabel = (id: string) => {
+    const match = CATEGORY_FILTERS.find((c) => c.id === id);
+    return match ? T(match.labelKey) : id;
+  };
+
+  const categoryBadge = (cat: string) => {
+    const key = CATEGORY_BADGES[cat];
+    return key ? T(key) : cat;
+  };
 
   return (
     <PublicShell>
@@ -187,20 +205,18 @@ export default function ActualitesPage() {
           className="relative z-10 max-w-4xl mx-auto text-center"
         >
           <span className="font-mono text-xs font-semibold uppercase tracking-[0.2em] text-dyvox-yellow">
-            Veille &amp; Tendances Sectorielles
+            {T("news_title")}
           </span>
           <h1 className="mt-4 text-3xl sm:text-5xl font-extrabold tracking-tight text-dyvox-text">
-            Actualités du <span className="text-dyvox-yellow">marché</span>
+            {T("news_title")}
           </h1>
           <p className="mt-5 text-base sm:text-lg text-dyvox-muted max-w-2xl mx-auto leading-relaxed">
-            Suivez l&apos;évolution des mouvements concurrentiels, les courbes d&apos;activité et les
-            signaux vérifiés collectés sur votre périmètre {BRAND_NAME}.
+            {T("news_sub", BRAND_NAME)}
           </p>
         </motion.div>
       </section>
 
       <section className="py-12 px-4 sm:px-6 max-w-6xl mx-auto space-y-8">
-        {/* Barre de contrôle & actualisation réelle */}
         <GlassCard className="p-4 sm:p-5">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div className="flex flex-wrap items-center gap-2">
@@ -223,7 +239,7 @@ export default function ActualitesPage() {
                           className="absolute inset-0 rounded-lg bg-dyvox-brand shadow-sm -z-10"
                         />
                       )}
-                      {p === "7j" ? "7 jours" : p === "14j" ? "14 jours" : "30 jours"}
+                      {p === "7j" ? T("news_period_7j") : p === "14j" ? T("news_period_14j") : T("news_period_30j")}
                     </button>
                   );
                 })}
@@ -237,7 +253,7 @@ export default function ActualitesPage() {
               >
                 {CATEGORY_FILTERS.map((cat) => (
                   <option key={cat.id} value={cat.id}>
-                    {cat.label}
+                    {categoryFilterLabel(cat.id)}
                   </option>
                 ))}
               </select>
@@ -246,16 +262,16 @@ export default function ActualitesPage() {
             <div className="flex flex-wrap items-center gap-3">
               <span className="inline-flex items-center gap-1.5 text-[11px] font-mono text-dyvox-muted">
                 <Clock className="w-3.5 h-3.5 text-dyvox-yellow" />
-                Synchronisé le {formatDateTimeFr(payload.lastUpdatedAt)}
+                {T("news_sync")} {formatDateTimeFr(payload.lastUpdatedAt)}
               </span>
               <button
                 type="button"
                 onClick={handleRefresh}
                 disabled={refreshing || loading}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-dyvox-brand px-4 py-2 text-xs font-bold text-dyvox-ink hover:bg-[#EAB308] active:scale-[0.98] transition-all disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-dyvox-brand px-4 py-2 text-xs font-bold text-dyvox-ink hover:bg-violet-600 active:scale-[0.98] transition-all disabled:opacity-50"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`} />
-                {refreshing ? "Actualisation…" : "Actualiser"}
+                {refreshing ? T("news_refreshing") : T("news_refresh")}
               </button>
             </div>
           </div>
@@ -270,31 +286,30 @@ export default function ActualitesPage() {
           </div>
         )}
 
-        {/* Indicateurs réels de la période */}
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[
             {
-              label: `Signaux (${period})`,
+              label: T("news_signals"),
               value: payload.hasHistory ? String(kpis.total) : "0",
-              sub: payload.authenticated ? "Observations vérifiées" : "Espace non connecté",
+              sub: payload.authenticated ? T("news_verified_signals") : T("news_no_history_connect"),
               icon: Activity,
             },
             {
-              label: "Actualités & annonces",
+              label: T("news_news"),
               value: payload.hasHistory ? String(kpis.news) : "0",
-              sub: "Mouvements éditoriaux",
+              sub: T("news_editorial"),
               icon: Newspaper,
             },
             {
-              label: "Tarifs & offres",
+              label: T("news_pricing"),
               value: payload.hasHistory ? String(kpis.pricing) : "0",
-              sub: "Variations de prix relevées",
+              sub: T("news_price_moves"),
               icon: Tag,
             },
             {
-              label: "Produits & nouveautés",
+              label: T("news_products"),
               value: payload.hasHistory ? String(kpis.product) : "0",
-              sub: "Lancements & évolutions",
+              sub: T("news_launches"),
               icon: Package,
             },
           ].map((stat, idx) => {
@@ -327,7 +342,6 @@ export default function ActualitesPage() {
           })}
         </div>
 
-        {/* Courbes réelles ou état vide transparent */}
         {loading ? (
           <GlassCard strong className="p-8 animate-pulse space-y-4">
             <div className="h-5 w-64 rounded bg-dyvox-border/70" />
@@ -345,7 +359,6 @@ export default function ActualitesPage() {
           />
         )}
 
-        {/* Visuels cohérents veille & analyse marché */}
         <div className="grid gap-6 md:grid-cols-2">
           <GlassImage
             src={STUDIO_MEDIA.marketTrends}
@@ -359,15 +372,14 @@ export default function ActualitesPage() {
           />
         </div>
 
-        {/* Fil d'actualités du marché réel */}
         <div className="space-y-4">
           <div className="flex items-center justify-between gap-4">
             <h2 className="text-xl font-bold text-dyvox-text">
-              Derniers mouvements &amp; actualités détectés
+              {T("news_recent_title")}
             </h2>
             {payload.authenticated && (
               <span className="font-mono text-xs text-dyvox-muted">
-                {payload.competitorsCount} concurrent(s) · {payload.activeSourcesCount} source(s) active(s)
+                {payload.competitorsCount} {payload.competitorsCount === 1 ? "concurrent" : "concurrents"} · {payload.activeSourcesCount} {payload.activeSourcesCount === 1 ? "source" : "sources"} {T("news_active_sources")}
               </span>
             )}
           </div>
@@ -385,20 +397,20 @@ export default function ActualitesPage() {
                   <Compass className="w-9 h-9 text-dyvox-yellow mx-auto" />
                   <h3 className="text-lg font-bold text-dyvox-text">
                     {payload.authenticated
-                      ? "Aucune actualité détectée sur cette période"
-                      : "Connectez votre espace pour suivre les actualités en direct"}
+                      ? T("news_no_history_detected")
+                      : T("news_no_history_connect")}
                   </h3>
                   <p className="text-sm text-dyvox-muted max-w-xl mx-auto leading-relaxed">
                     {payload.authenticated
-                      ? "Ajoutez des sources d'actualités, communiqués ou pages tarifs à surveiller et lancez un scan pour afficher les mouvements réels ici."
-                      : "Chaque espace affiche uniquement les actualités sectorielles, lancements produits et mouvements tarifaires vérifiés auprès de ses sources surveillées."}
+                      ? T("news_no_history_action")
+                      : T("news_no_history_sub")}
                   </p>
                   <div className="pt-1 flex flex-wrap justify-center gap-3">
                     <Link
                       href={payload.authenticated ? "/dashboard/sources" : "/auth/signup"}
-                      className="inline-flex items-center gap-2 rounded-xl bg-dyvox-brand px-5 py-2.5 text-xs font-bold text-dyvox-ink hover:bg-[#EAB308] transition-colors"
+                      className="inline-flex items-center gap-2 rounded-xl bg-dyvox-brand px-5 py-2.5 text-xs font-bold text-dyvox-ink hover:bg-violet-600 transition-colors"
                     >
-                      {payload.authenticated ? "Gérer mes sources" : "Créer un espace de veille"}
+                      {payload.authenticated ? T("news_manage_sources") : T("news_create_space")}
                       <ArrowRight className="w-3.5 h-3.5" />
                     </Link>
                     {!payload.authenticated && (
@@ -406,7 +418,7 @@ export default function ActualitesPage() {
                         href="/auth/login"
                         className="glass inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-semibold text-dyvox-text"
                       >
-                        Se connecter
+                        {T("news_login")}
                       </Link>
                     )}
                   </div>
@@ -433,7 +445,7 @@ export default function ActualitesPage() {
                         <div className="flex items-center justify-between gap-2">
                           <span className="inline-flex items-center gap-1.5 rounded-full border border-dyvox-yellow/35 bg-dyvox-yellow/10 px-3 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-dyvox-yellow">
                             <Newspaper className="w-3 h-3" />
-                            {CATEGORY_BADGES[ev.category] || ev.category}
+                            {categoryBadge(ev.category)}
                           </span>
                           <span className="font-mono text-[11px] text-dyvox-muted">
                             {ev.competitorName}
@@ -458,11 +470,11 @@ export default function ActualitesPage() {
                             rel="noopener noreferrer"
                             className="inline-flex items-center gap-1 font-semibold text-dyvox-yellow hover:underline"
                           >
-                            Source vérifiée
+                            {T("news_source_verified")}
                             <ArrowUpRight className="w-3.5 h-3.5" />
                           </a>
                         ) : (
-                          <span className="text-dyvox-muted">Source enregistrée</span>
+                          <span className="text-dyvox-muted">{T("news_source_recorded")}</span>
                         )}
                       </div>
                     </GlassCard>

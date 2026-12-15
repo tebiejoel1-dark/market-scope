@@ -33,7 +33,7 @@ const SERIES_META: Array<{
   label: string;
   color: string;
 }> = [
-  { key: "totalSignals", label: "Tous signaux", color: "#FACC15" },
+  { key: "totalSignals", label: "Tous signaux", color: "#7C3AED" },
   { key: "marketNews", label: "Actualités marché", color: "#A855F7" },
   { key: "pricingMoves", label: "Tarifs & Offres", color: "#EF4444" },
   { key: "productMoves", label: "Produits & Nouveautés", color: "#06B6D4" },
@@ -213,7 +213,7 @@ export function MarketTrendsChart({
           <div className="pt-2 flex flex-wrap justify-center gap-3">
             <Link
               href={authenticated ? "/dashboard/sources" : "/auth/login"}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-dyvox-brand px-4 py-2 text-xs font-bold text-dyvox-ink hover:bg-[#EAB308] transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-dyvox-brand px-4 py-2 text-xs font-bold text-white hover:bg-violet-600 transition-colors"
             >
               {authenticated ? "Configurer / Scanner une source" : "Accéder à mon espace"}
               <ArrowRight className="w-3.5 h-3.5" />
@@ -305,7 +305,7 @@ export function MarketTrendsChart({
                     y1="8"
                     x2={hoverX}
                     y2="88"
-                    stroke="#FACC15"
+                    stroke="#7C3AED"
                     strokeOpacity="0.6"
                     strokeDasharray="2 2"
                     vectorEffect="non-scaling-stroke"

@@ -432,7 +432,7 @@ export function FirstVisitGate({ children }: { children: React.ReactNode }) {
                       className={cn(
                         "w-5 h-5 rounded-md border flex items-center justify-center transition-all",
                         checked
-                          ? "bg-dyvox-brand border-dyvox-brand text-dyvox-ink shadow-sm"
+                          ? "bg-dyvox-brand border-dyvox-brand text-white shadow-sm"
                           : "border-dyvox-border bg-dyvox-panel"
                       )}
                     >
@@ -466,9 +466,9 @@ export function FirstVisitGate({ children }: { children: React.ReactNode }) {
                     type="submit"
                     disabled={!checked}
                     className={cn(
-                      "w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-dyvox-brand text-dyvox-ink px-5 py-3 text-xs sm:text-sm font-bold transition-all",
+                      "w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-dyvox-brand text-white px-5 py-3 text-xs sm:text-sm font-bold transition-all",
                       checked
-                        ? "hover:bg-[#EAB308] shadow-dyvox-glow active:scale-[0.98]"
+                        ? "hover:bg-violet-600 shadow-dyvox-glow active:scale-[0.98]"
                         : "opacity-45 cursor-not-allowed"
                     )}
                   >

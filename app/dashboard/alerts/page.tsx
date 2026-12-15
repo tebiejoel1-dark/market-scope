@@ -29,13 +29,13 @@ const categories = [
 const severityColors: Record<string, string> = {
   faible: "text-dyvox-muted border-dyvox-border bg-dyvox-dark",
   moyenne: "text-blue-600 dark:text-blue-400 border-blue-500/30 bg-blue-500/15",
-  elevee: "text-amber-600 dark:text-amber-400 border-amber-500/30 bg-amber-500/15",
+  elevee: "text-violet-600 dark:text-violet-400 border-violet-500/30 bg-violet-500/15",
   critique: "text-red-600 dark:text-red-400 border-red-500/30 bg-red-500/15",
 };
 
 const severityBarColors: Record<string, string> = {
   critique: "bg-red-500",
-  elevee: "bg-amber-500",
+  elevee: "bg-violet-500",
   moyenne: "bg-blue-500",
   faible: "bg-emerald-500",
 };
@@ -472,7 +472,7 @@ export default function AlertsPage() {
                       onClick={() => togglePrefCategory(c.value)}
                       className={`px-3 py-1.5 rounded-xl text-xs font-medium border transition-colors ${
                         selected
-                          ? "bg-dyvox-brand text-dyvox-ink border-transparent font-semibold"
+                          ? "bg-dyvox-brand text-white border-transparent font-semibold"
                           : "border-dyvox-border bg-dyvox-dark text-dyvox-muted hover:text-dyvox-text"
                       }`}
                     >
@@ -638,7 +638,7 @@ export default function AlertsPage() {
               </Button>
               <Link
                 href="/dashboard/changes"
-                className="inline-flex items-center gap-1.5 rounded-xl bg-dyvox-brand px-4 py-2 text-xs font-bold text-dyvox-ink"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-dyvox-brand px-4 py-2 text-xs font-bold text-white"
               >
                 Ouvrir le fil des changements
               </Link>

@@ -14,6 +14,8 @@ import { WorkspaceLoader } from "@/components/ui/page-loader";
 import { SplashScreen } from "@/components/landing/SplashScreen";
 import { GlassCard, GlassImage } from "@/components/ui/glass-card";
 import { BRAND_NAME, BRAND_MARK_PATH, STUDIO_MEDIA } from "@/lib/config";
+import { useLanguage, t } from "@/lib/language-provider";
+import type { Language } from "@/lib/language-provider";
 
 const MarketScope3DExperience = dynamic(
   () => import("@/components/landing/MarketScope3DExperience"),
@@ -21,56 +23,77 @@ const MarketScope3DExperience = dynamic(
     ssr: false,
     loading: () => (
       <WorkspaceLoader
-        title="Chargement du parcours interactif"
-        subtitle={`Préparation des 4 étapes ${BRAND_NAME}…`}
+        title={t("fr", "common_loading")}
+        subtitle={t("fr", "home_capabilities_sub").replace("{brand}", BRAND_NAME)}
         className="min-h-[100dvh] rounded-none border-none"
       />
     ),
   }
 );
 
-const CAPABILITY_PILLARS = [
-  { value: "4 Étapes", label: "Parcours structuré", detail: "Collecte → Analyse → Insights → Suivi" },
-  { value: "7 Signaux", label: "Catégories suivies", detail: "Prix, Offres, Produits, Pages…" },
-  { value: "Temps réel", label: "Espaces dédiés", detail: "Données cloisonnées par organisation" },
-  { value: "Traçable", label: "Sources citées", detail: "Faits distincts des hypothèses" },
-];
-
-const FEATURES = [
-  {
-    icon: <Globe className="w-5 h-5" />,
-    title: "Surveillance web automatisée",
-    desc: "Suivez les pages tarifs, produits et annonces de vos concurrents avec détection différentielle précise.",
-  },
-  {
-    icon: <Compass className="w-5 h-5" />,
-    title: "Analyses stratégiques structurées",
-    desc: "Chaque changement est restitué en distinguant faits observés, interprétations, hypothèses et recommandations.",
-  },
-  {
-    icon: <Bell className="w-5 h-5" />,
-    title: "Alertes filtrées par criticité",
-    desc: "Classement en quatre niveaux (Faible, Moyenne, Élevée, Critique) pour cibler uniquement ce qui compte.",
-  },
-  {
-    icon: <TrendingUp className="w-5 h-5" />,
-    title: "Comparatif offres & tarifs",
-    desc: "Centralisez l'historique des variations tarifaires et comparez plusieurs concurrents côte à côte.",
-  },
-  {
-    icon: <FileText className="w-5 h-5" />,
-    title: "Rapports de veille & Assistant",
-    desc: "Générez des synthèses périodiques et interrogez votre assistant basé uniquement sur vos données collectées.",
-  },
-  {
-    icon: <Shield className="w-5 h-5" />,
-    title: "Confidentialité & Isolation",
-    desc: "Vos espaces de travail, notes internes et sources restent strictement isolés et chiffrés.",
-  },
-];
+function T(lang: Language, key: string, ...args: any[]): string {
+  return t(lang, key, ...args).replace(/{brand}/g, BRAND_NAME);
+}
 
 export default function RootPage() {
+  const { language, setLanguage } = useLanguage();
   const [splashVisible, setSplashVisible] = useState(true);
+
+  const CAPABILITY_PILLARS = [
+    {
+      value: T(language, "home_cap_detail_4steps"),
+      label: T(language, "home_cap_label_4steps"),
+      detail: T(language, "home_cap_detail_4steps_sub"),
+    },
+    {
+      value: T(language, "home_cap_detail_7signals"),
+      label: T(language, "home_cap_label_7signals"),
+      detail: T(language, "home_cap_detail_7signals_sub"),
+    },
+    {
+      value: T(language, "home_cap_detail_realtime"),
+      label: T(language, "home_cap_label_realtime"),
+      detail: T(language, "home_cap_detail_realtime_sub"),
+    },
+    {
+      value: T(language, "home_cap_detail_traceable"),
+      label: T(language, "home_cap_label_traceable"),
+      detail: T(language, "home_cap_detail_traceable_sub"),
+    },
+  ];
+
+  const FEATURES = [
+    {
+      icon: <Globe className="w-5 h-5" />,
+      title: T(language, "home_feature_title_1"),
+      desc: T(language, "home_feature_desc_1"),
+    },
+    {
+      icon: <Compass className="w-5 h-5" />,
+      title: T(language, "home_feature_title_2"),
+      desc: T(language, "home_feature_desc_2"),
+    },
+    {
+      icon: <Bell className="w-5 h-5" />,
+      title: T(language, "home_feature_title_3"),
+      desc: T(language, "home_feature_desc_3"),
+    },
+    {
+      icon: <TrendingUp className="w-5 h-5" />,
+      title: T(language, "home_feature_title_4"),
+      desc: T(language, "home_feature_desc_4"),
+    },
+    {
+      icon: <FileText className="w-5 h-5" />,
+      title: T(language, "home_feature_title_5"),
+      desc: T(language, "home_feature_desc_5"),
+    },
+    {
+      icon: <Shield className="w-5 h-5" />,
+      title: T(language, "home_feature_title_6"),
+      desc: T(language, "home_feature_desc_6"),
+    },
+  ];
 
   const handleSplashComplete = useCallback(() => {
     setSplashVisible(false);
@@ -88,9 +111,9 @@ export default function RootPage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-dyvox-dark text-dyvox-text">
-      {splashVisible && <SplashScreen onComplete={handleSplashComplete} />}
+      {splashVisible && <SplashScreen language={language} onComplete={handleSplashComplete} />}
 
-      <PublicHeader />
+      <PublicHeader language={language} setLanguage={setLanguage} />
 
       <main className="flex-1">
         {/* Hero fluide sans bannière quadrillée */}
@@ -110,8 +133,8 @@ export default function RootPage() {
               transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
               className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-dyvox-text leading-[1.08] text-balance"
             >
-              Comprenez votre marché{" "}
-              <span className="text-dyvox-yellow">avant vos concurrents</span>
+              {T(language, "home_hero_title")} {""}
+              <span className="text-dyvox-yellow">{T(language, "home_hero_highlight")}</span>
             </motion.h1>
 
             <motion.p
@@ -120,8 +143,7 @@ export default function RootPage() {
               transition={{ duration: 0.5, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
               className="mt-6 text-base sm:text-lg text-dyvox-muted max-w-2xl mx-auto leading-relaxed"
             >
-              {BRAND_NAME} surveille les pages clés de vos concurrents, structure chaque évolution
-              tarifaire ou produit et transforme vos observations en décisions stratégiques fiables.
+              {T(language, "home_hero_sub")}
             </motion.p>
 
             <motion.div
@@ -132,9 +154,9 @@ export default function RootPage() {
             >
               <Link
                 href="/auth/signup"
-                className="group w-full sm:w-auto inline-flex items-center justify-center gap-2.5 rounded-xl bg-dyvox-brand px-7 py-3.5 text-sm font-bold text-dyvox-ink hover:bg-[#EAB308] transition-all duration-200 shadow-dyvox-glow active:scale-[0.98]"
+                className="group w-full sm:w-auto inline-flex items-center justify-center gap-2.5 rounded-xl bg-dyvox-brand px-7 py-3.5 text-sm font-bold text-white hover:bg-violet-600 transition-all duration-200 shadow-dyvox-glow active:scale-[0.98]"
               >
-                Créer mon espace de veille
+                {T(language, "home_cta_create")}
                 <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
               </Link>
               <button
@@ -143,7 +165,7 @@ export default function RootPage() {
                 className="glass glass-spotlight w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl px-7 py-3.5 text-sm font-semibold text-dyvox-text hover:border-dyvox-yellow/40 transition-all duration-200"
               >
                 <Layers className="w-4 h-4 text-dyvox-yellow" />
-                Découvrir la plateforme
+                {T(language, "home_cta_discover")}
               </button>
             </motion.div>
           </div>
@@ -189,13 +211,13 @@ export default function RootPage() {
               className="text-center max-w-2xl mx-auto"
             >
               <span className="font-mono text-xs font-semibold uppercase tracking-[0.2em] text-dyvox-yellow">
-                Capacités clés
+                {T(language, "home_capabilities")}
               </span>
               <h2 className="mt-3 text-3xl sm:text-4xl font-bold tracking-tight text-dyvox-text">
-                De la détection brute à la décision stratégique
+                {T(language, "home_capabilities_sub")}
               </h2>
               <p className="mt-3 text-sm sm:text-base text-dyvox-muted leading-relaxed">
-                Un environnement unifié conçu pour les équipes produit, marketing et direction.
+                {T(language, "home_capabilities_desc")}
               </p>
             </motion.div>
 
@@ -237,14 +259,14 @@ export default function RootPage() {
                 href="/fonctionnalites"
                 className="inline-flex items-center gap-2 text-sm font-semibold text-dyvox-yellow hover:underline"
               >
-                Découvrir toutes les fonctionnalités
+                {T(language, "home_features_all")}
                 <ChevronRight className="w-4 h-4" />
               </Link>
               <Link
                 href="/actualites"
                 className="inline-flex items-center gap-2 text-sm font-semibold text-dyvox-text hover:text-dyvox-yellow transition-colors"
               >
-                Actualités du marché &amp; courbes
+                {T(language, "home_market_news")}
                 <ChevronRight className="w-4 h-4" />
               </Link>
             </div>
@@ -275,39 +297,38 @@ export default function RootPage() {
                   className="h-14 w-14 rounded-2xl shadow-dyvox-glow mb-6"
                 />
                 <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-dyvox-text">
-                  Prêt à piloter votre veille concurrentielle ?
+                  {T(language, "home_cta_title")}
                 </h2>
                 <p className="mt-3 text-sm sm:text-base text-dyvox-muted max-w-lg">
-                  Configurez votre entreprise, ajoutez vos premiers concurrents et lancez votre
-                  surveillance web en quelques minutes.
+                  {T(language, "home_cta_sub")}
                 </p>
                 <div className="mt-6 flex flex-wrap items-center justify-center gap-4 text-xs text-dyvox-muted">
                   <span className="inline-flex items-center gap-1.5">
                     <Check className="w-3.5 h-3.5 text-dyvox-success" />
-                    Espace isolé
+                    {T(language, "home_iso_space")}
                   </span>
                   <span className="inline-flex items-center gap-1.5">
                     <Check className="w-3.5 h-3.5 text-dyvox-success" />
-                    Analyses sourcées
+                    {T(language, "home_sourced_analysis")}
                   </span>
                   <span className="inline-flex items-center gap-1.5">
                     <Check className="w-3.5 h-3.5 text-dyvox-success" />
-                    Mode sombre &amp; clair
+                    {T(language, "home_dark_light")}
                   </span>
                 </div>
                 <div className="mt-8 flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
                   <Link
                     href="/auth/signup"
-                    className="group inline-flex items-center justify-center gap-2 rounded-xl bg-dyvox-brand px-7 py-3.5 text-sm font-bold text-dyvox-ink hover:bg-[#EAB308] transition-all shadow-dyvox-glow"
+                    className="group inline-flex items-center justify-center gap-2 rounded-xl bg-dyvox-brand px-7 py-3.5 text-sm font-bold text-white hover:bg-violet-600 transition-all shadow-dyvox-glow"
                   >
-                    Créer mon espace
+                    {T(language, "home_cta_create_space")}
                     <ChevronRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
                   </Link>
                   <Link
                     href="/tarifs"
                     className="glass inline-flex items-center justify-center gap-2 rounded-xl px-7 py-3.5 text-sm font-semibold text-dyvox-text hover:border-dyvox-yellow/40 transition-all"
                   >
-                    Consulter les tarifs
+                    {T(language, "home_cta_pricing")}
                   </Link>
                 </div>
               </div>
@@ -316,7 +337,7 @@ export default function RootPage() {
         </section>
       </main>
 
-      <PublicFooter />
+      <PublicFooter language={language} setLanguage={setLanguage} />
     </div>
   );
 }

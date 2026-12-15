@@ -203,12 +203,12 @@ function createTerminalScreenTexture(THREE: typeof import("three")) {
   // Barres sobres
   const bars = [52, 78, 68, 108, 134, 168];
   bars.forEach((h, i) => {
-    ctx.fillStyle = i >= 4 ? "#FACC15" : "rgba(148, 163, 184, 0.42)";
+    ctx.fillStyle = i >= 4 ? "#7C3AED" : "rgba(148, 163, 184, 0.42)";
     ctx.fillRect(42 + i * 72, 272 - h, 38, h);
   });
 
   // Courbe de tendance or
-  ctx.strokeStyle = "#FACC15";
+  ctx.strokeStyle = "#7C3AED";
   ctx.lineWidth = 3;
   ctx.beginPath();
   ctx.moveTo(42, 232);
@@ -228,7 +228,7 @@ function buildPrecisionGear(
   radius: number,
   teeth: number,
   metalMat: import("three").Material,
-  goldMat: import("three").Material
+  violetMat: import("three").Material
 ) {
   const group = new THREE.Group();
 
@@ -240,7 +240,7 @@ function buildPrecisionGear(
 
   const hub = new THREE.Mesh(
     new THREE.CylinderGeometry(radius * 0.34, radius * 0.34, 0.14, 24),
-    goldMat
+    violetMat
   );
   hub.rotation.x = Math.PI / 2;
   group.add(hub);
@@ -345,11 +345,11 @@ export default function MarketScope3DExperience() {
         const hemi = new THREE.HemisphereLight(0xf8fafc, 0x09090b, 0.9);
         const keyLight = new THREE.DirectionalLight(0xfffbeb, 1.8);
         keyLight.position.set(5, 7, 5);
-        const rimGold = new THREE.DirectionalLight(0xfacc15, 1.15);
-        rimGold.position.set(-5, 3, -4);
+        const rimViolet = new THREE.DirectionalLight(0x7C3AED, 1.15);
+        rimViolet.position.set(-5, 3, -4);
         const fillCool = new THREE.PointLight(0x94a3b8, 1.35, 24);
         fillCool.position.set(-4, -2, 5);
-        scene.add(hemi, keyLight, rimGold, fillCool);
+        scene.add(hemi, keyLight, rimViolet, fillCool);
 
         /* ── Matériaux PBR réutilisables (sobriété Codorah) ── */
         const brushedDarkMetal = new THREE.MeshStandardMaterial({
@@ -367,11 +367,11 @@ export default function MarketScope3DExperience() {
           metalness: 0.72,
           roughness: 0.34,
         });
-        const signatureGold = new THREE.MeshStandardMaterial({
-          color: 0xfacc15,
+        const signatureViolet = new THREE.MeshStandardMaterial({
+          color: 0x7C3AED,
           metalness: 0.78,
           roughness: 0.2,
-          emissive: 0xeab308,
+          emissive: 0xA78BFA,
           emissiveIntensity: 0.18,
         });
         const smokedGlass = new THREE.MeshPhysicalMaterial({
@@ -396,7 +396,7 @@ export default function MarketScope3DExperience() {
         const baseRing = new THREE.Mesh(
           new THREE.RingGeometry(2.55, 2.58, 72),
           new THREE.MeshBasicMaterial({
-            color: 0xfacc15,
+            color: 0x7C3AED,
             transparent: true,
             opacity: 0.2,
             side: THREE.DoubleSide,
@@ -433,24 +433,24 @@ export default function MarketScope3DExperience() {
         );
         stage1.add(globe, globeGlassShell, globeLatitudeCage);
 
-        // Anneau orbital de précision (titane + liseré or Codorah)
+        // Anneau orbital de précision (titane + liseré violet Codorah)
         const orbitalGroup = new THREE.Group();
         const mainOrbit = new THREE.Mesh(
           new THREE.TorusGeometry(1.75, 0.024, 14, 96),
           brushedTitanium
         );
-        const goldOrbit = new THREE.Mesh(
+        const violetOrbit = new THREE.Mesh(
           new THREE.TorusGeometry(1.83, 0.012, 12, 96),
-          signatureGold
+          signatureViolet
         );
         const secondaryOrbit = new THREE.Mesh(
           new THREE.TorusGeometry(2.22, 0.018, 12, 96),
           satinGraphite
         );
         mainOrbit.rotation.set(1.15, 0.25, 0.2);
-        goldOrbit.rotation.set(1.15, 0.25, 0.2);
+        violetOrbit.rotation.set(1.15, 0.25, 0.2);
         secondaryOrbit.rotation.set(0.65, -0.4, -0.35);
-        orbitalGroup.add(mainOrbit, goldOrbit, secondaryOrbit);
+        orbitalGroup.add(mainOrbit, violetOrbit, secondaryOrbit);
 
         // 6 capteurs de sources (balises facettées métal & or)
         const sourceSensors: import("three").Mesh[] = [];
@@ -461,7 +461,7 @@ export default function MarketScope3DExperience() {
           const targetOrbit = i % 2 === 0 ? mainOrbit : secondaryOrbit;
           const sensor = new THREE.Mesh(
             new THREE.OctahedronGeometry(0.095, 0),
-            isGold ? signatureGold : brushedTitanium
+            isGold ? signatureViolet : brushedTitanium
           );
           sensor.position.set(Math.cos(angle) * r, Math.sin(angle) * r, 0);
           targetOrbit.add(sensor);
@@ -475,7 +475,7 @@ export default function MarketScope3DExperience() {
         const dossierGlass = new THREE.Mesh(new THREE.BoxGeometry(0.85, 1.12, 0.05), smokedGlass);
         const dossierFrame = new THREE.Mesh(new THREE.BoxGeometry(0.88, 1.15, 0.03), brushedDarkMetal);
         dossierFrame.position.z = -0.025;
-        const dossierBar = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.05, 0.07), signatureGold);
+        const dossierBar = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.05, 0.07), signatureViolet);
         dossierBar.position.set(0, 0.36, 0.02);
         dossierLeft.add(dossierGlass, dossierFrame, dossierBar);
 
@@ -502,7 +502,7 @@ export default function MarketScope3DExperience() {
           const chassis = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.44, 0.78), brushedDarkMetal);
           const glassDoor = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.38, 0.04), smokedGlass);
           glassDoor.position.z = 0.4;
-          const ledStrip = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.026, 0.05), signatureGold);
+          const ledStrip = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.026, 0.05), signatureViolet);
           ledStrip.position.set(-0.08, 0, 0.41);
           const unit = new THREE.Group();
           unit.position.y = y;
@@ -517,11 +517,11 @@ export default function MarketScope3DExperience() {
 
         const outerGyro = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.032, 16, 64), brushedTitanium);
         const midGyro = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.026, 16, 64), satinGraphite);
-        const innerGoldRing = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.018, 12, 64), signatureGold);
+        const innerGoldRing = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.018, 12, 64), signatureViolet);
         const opticalCore = new THREE.Mesh(new THREE.IcosahedronGeometry(0.4, 0), brightGlass);
-        const coreLightNode = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), signatureGold);
+        const coreLightNode = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), signatureViolet);
 
-        const gearMain = buildPrecisionGear(THREE, 0.52, 12, brushedTitanium, signatureGold);
+        const gearMain = buildPrecisionGear(THREE, 0.52, 12, brushedTitanium, signatureViolet);
         gearMain.position.set(0, -0.85, 0);
         gearMain.rotation.x = Math.PI / 2;
 
@@ -559,7 +559,7 @@ export default function MarketScope3DExperience() {
 
         const flowPulses: import("three").Mesh[] = [];
         for (let p = 0; p < 5; p++) {
-          const pulse = new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 12), signatureGold);
+          const pulse = new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 12), signatureViolet);
           stage2.add(pulse);
           flowPulses.push(pulse);
         }
@@ -587,12 +587,12 @@ export default function MarketScope3DExperience() {
         quadrantOffsets.forEach(([qx, qy, isGold]) => {
           const block = new THREE.Mesh(
             new THREE.BoxGeometry(0.66, 0.66, 0.24),
-            isGold ? signatureGold : smokedGlass
+            isGold ? signatureViolet : smokedGlass
           );
           block.position.set(qx, qy, 0.05);
           const cap = new THREE.Mesh(
             new THREE.BoxGeometry(0.58, 0.58, 0.26),
-            isGold ? signatureGold : satinGraphite
+            isGold ? signatureViolet : satinGraphite
           );
           cap.position.set(qx, qy, 0.06);
           matrixGroup.add(block, cap);
@@ -626,7 +626,7 @@ export default function MarketScope3DExperience() {
 
         const funnelFilterRing = new THREE.Mesh(
           new THREE.TorusGeometry(0.52, 0.02, 14, 48),
-          signatureGold
+          signatureViolet
         );
         funnelFilterRing.rotation.x = Math.PI / 2;
         funnelFilterRing.position.y = 0.15;
@@ -644,7 +644,7 @@ export default function MarketScope3DExperience() {
           const priority = i % 2 === 0;
           const sphere = new THREE.Mesh(
             new THREE.SphereGeometry(priority ? 0.09 : 0.065, 14, 14),
-            priority ? signatureGold : brushedTitanium
+            priority ? signatureViolet : brushedTitanium
           );
           funnelGroup.add(sphere);
           filterSpheres.push({ mesh: sphere, phase: i / 6, priority });
@@ -670,7 +670,7 @@ export default function MarketScope3DExperience() {
         launchBase.position.y = -0.92;
         const launchBaseRim = new THREE.Mesh(
           new THREE.TorusGeometry(0.84, 0.018, 12, 48),
-          signatureGold
+          signatureViolet
         );
         launchBaseRim.rotation.x = Math.PI / 2;
         launchBaseRim.position.y = -0.84;
@@ -683,7 +683,7 @@ export default function MarketScope3DExperience() {
         );
         const noseCap = new THREE.Mesh(
           new THREE.ConeGeometry(0.24, 0.58, 28),
-          signatureGold
+          signatureViolet
         );
         noseCap.position.y = 0.88;
         const glassBand = new THREE.Mesh(
@@ -705,7 +705,7 @@ export default function MarketScope3DExperience() {
 
         const thrustCone = new THREE.Mesh(
           new THREE.ConeGeometry(0.15, 0.48, 16),
-          new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.78 })
+          new THREE.MeshBasicMaterial({ color: 0x7C3AED, transparent: true, opacity: 0.78 })
         );
         thrustCone.rotation.x = Math.PI;
         thrustCone.position.y = -0.82;
@@ -745,7 +745,7 @@ export default function MarketScope3DExperience() {
           const isHighlight = i === 3;
           const col = new THREE.Mesh(
             new THREE.BoxGeometry(0.2, 1, 0.2),
-            isHighlight ? signatureGold : smokedGlass
+            isHighlight ? signatureViolet : smokedGlass
           );
           col.position.set(1.12 + i * 0.34, -0.72, 0.1);
           kpiStage.add(col);
@@ -763,7 +763,7 @@ export default function MarketScope3DExperience() {
         dustGeo.setAttribute("position", new THREE.BufferAttribute(dustPos, 3));
         const dustPoints = new THREE.Points(
           dustGeo,
-          new THREE.PointsMaterial({ color: 0xfacc15, size: 0.024, transparent: true, opacity: 0.32 })
+          new THREE.PointsMaterial({ color: 0x7C3AED, size: 0.024, transparent: true, opacity: 0.32 })
         );
         scene.add(dustPoints);
 
@@ -873,7 +873,7 @@ export default function MarketScope3DExperience() {
             globe.rotation.y = t * 0.18 + p * 3.0;
             globeLatitudeCage.rotation.y = -t * 0.09;
             mainOrbit.rotation.z = t * 0.22;
-            goldOrbit.rotation.z = t * 0.22;
+            violetOrbit.rotation.z = t * 0.22;
             secondaryOrbit.rotation.z = -t * 0.16;
             dossierLeft.position.y = -0.15 + Math.sin(t * 1.2) * 0.06;
             sourceSensors.forEach((s, idx) => {
@@ -992,7 +992,7 @@ export default function MarketScope3DExperience() {
                 className={cn(
                   "inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors duration-200",
                   active
-                    ? "bg-dyvox-brand text-dyvox-ink font-semibold shadow-sm"
+                    ? "bg-dyvox-brand text-white font-semibold shadow-sm"
                     : "text-dyvox-muted hover:text-dyvox-text"
                 )}
               >

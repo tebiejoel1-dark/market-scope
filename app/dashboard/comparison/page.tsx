@@ -290,7 +290,7 @@ export default function ComparisonPage() {
                         {c.name.charAt(0).toUpperCase()}
                       </div>
                       {isSelected && (
-                        <span className="w-5 h-5 rounded-full bg-dyvox-brand text-dyvox-ink flex items-center justify-center text-xs font-bold">
+                        <span className="w-5 h-5 rounded-full bg-dyvox-brand text-white flex items-center justify-center text-xs font-bold">
                           ✓
                         </span>
                       )}
@@ -341,7 +341,7 @@ export default function ComparisonPage() {
                   </p>
                 </Card>
                 <Card className="p-5 space-y-1.5">
-                  <p className="font-mono text-[10px] uppercase tracking-wider text-amber-500">Informations manquantes</p>
+                  <p className="font-mono text-[10px] uppercase tracking-wider text-violet-500">Informations manquantes</p>
                   <p className="text-sm font-semibold text-dyvox-text">
                     {missingOfferCompetitors.length === 0
                       ? "Couverture tarifaire complète"

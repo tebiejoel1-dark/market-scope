@@ -24,7 +24,7 @@ export function Button({
 
   const variants = {
     default:
-      "bg-dyvox-brand text-dyvox-ink font-semibold hover:bg-[#EAB308] shadow-sm active:scale-[0.98]",
+      "bg-dyvox-brand text-white font-semibold hover:bg-violet-600 shadow-sm active:scale-[0.98]",
     destructive:
       "bg-red-600 text-white hover:bg-red-700 active:scale-[0.98]",
     outline:

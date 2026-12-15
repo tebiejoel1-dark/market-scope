@@ -208,11 +208,11 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={isLoading || !formValidation.success}
-                className="group w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl font-bold text-sm text-dyvox-ink bg-dyvox-brand hover:bg-[#EAB308] focus:outline-none focus:ring-2 focus:ring-dyvox-yellow/60 transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-dyvox-glow active:scale-[0.98]"
+                className="group w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl font-bold text-sm text-white bg-dyvox-brand hover:bg-violet-600 focus:outline-none focus:ring-2 focus:ring-dyvox-yellow/60 transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-dyvox-glow active:scale-[0.98]"
               >
                 {isLoading ? (
                   <>
-                    <span className="w-4 h-4 rounded-full border-2 border-dyvox-ink border-t-transparent animate-spin" />
+                    <span className="w-4 h-4 rounded-full border-2 border-dyvox-yellow border-t-transparent animate-spin" />
                     Connexion en cours…
                   </>
                 ) : (

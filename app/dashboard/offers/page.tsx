@@ -40,7 +40,7 @@ const CERTAINTY_META: Record<string, { label: string; cls: string }> = {
   },
   incertain: {
     label: "Incertain",
-    cls: "text-amber-600 dark:text-amber-400 border-amber-500/30 bg-amber-500/10",
+    cls: "text-violet-600 dark:text-violet-400 border-violet-500/30 bg-violet-500/10",
   },
   indisponible: {
     label: "Indisponible",

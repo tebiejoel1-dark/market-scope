@@ -41,7 +41,7 @@ const KIND_META: Record<
   change: { label: "Changement", icon: <Clock className="w-4 h-4 text-blue-500" /> },
   offer: { label: "Offre / Prix", icon: <DollarSign className="w-4 h-4 text-emerald-500" /> },
   analysis: { label: "Analyse IA", icon: <Brain className="w-4 h-4 text-purple-500" /> },
-  report: { label: "Rapport", icon: <FileText className="w-4 h-4 text-amber-500" /> },
+  report: { label: "Rapport", icon: <FileText className="w-4 h-4 text-violet-500" /> },
 };
 
 export function GlobalSearchModal({
@@ -253,7 +253,7 @@ export function GlobalSearchModal({
                   onClick={() => setKindFilter(f.id)}
                   className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-colors ${
                     kindFilter === f.id
-                      ? "bg-dyvox-brand text-dyvox-ink font-semibold"
+                      ? "bg-dyvox-brand text-white font-semibold"
                       : "text-dyvox-muted hover:text-dyvox-text hover:bg-dyvox-panelHover"
                   }`}
                 >

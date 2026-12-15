@@ -11,7 +11,7 @@ export function Badge({
   ...props
 }: BadgeProps) {
   const variants = {
-    default: "bg-dyvox-brand text-dyvox-ink border-transparent",
+    default: "bg-dyvox-brand text-white border-transparent",
     secondary: "bg-dyvox-panel text-dyvox-text border border-dyvox-border",
     destructive: "bg-red-500/15 text-red-600 dark:text-red-400 border-red-500/30",
     outline: "border border-dyvox-border bg-transparent text-dyvox-text",

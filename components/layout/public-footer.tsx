@@ -29,21 +29,26 @@ import {
   type CurrencyCode,
 } from "@/lib/pricing";
 import { professionalEmailSchema } from "@/lib/validation";
+import { useLanguage, t, type Language } from "@/lib/language-provider";
 
 type ActiveModal = "privacy" | "business" | null;
 
-export function PublicFooter() {
+export function PublicFooter({
+  language,
+  setLanguage,
+}: {
+  language: Language;
+  setLanguage: (lang: Language) => void;
+}) {
   const [activeModal, setActiveModal] = useState<ActiveModal>(null);
   const [currency, setCurrency] = useState<CurrencyCode>("EUR");
   const [annualBilling, setAnnualBilling] = useState(false);
 
-  // Paramètres du simulateur de devis
   const [quoteCompetitors, setQuoteCompetitors] = useState(12);
   const [quoteSources, setQuoteSources] = useState(40);
   const [quoteMembers, setQuoteMembers] = useState(5);
   const [quoteFrequency, setQuoteFrequency] = useState<"daily" | "twice_daily" | "hourly">("twice_daily");
 
-  // Formulaire de prise de contact business
   const [contactCompany, setContactCompany] = useState("");
   const [contactEmail, setContactEmail] = useState("");
   const [contactProject, setContactProject] = useState("");
@@ -76,7 +81,7 @@ export function PublicFooter() {
     setContactError("");
 
     if (contactCompany.trim().length < 2) {
-      setContactError("Veuillez indiquer le nom de votre entreprise ou structure.");
+      setContactError(t(language, "footer_contact_error_company"));
       return;
     }
 
@@ -84,7 +89,7 @@ export function PublicFooter() {
     if (!emailCheck.success) {
       setContactError(
         emailCheck.error.issues[0]?.message ||
-          "Veuillez renseigner une adresse e-mail professionnelle valide."
+          t(language, "footer_contact_error_email")
       );
       return;
     }
@@ -95,10 +100,10 @@ export function PublicFooter() {
   const handleCopyQuote = async () => {
     const freqLabel =
       quoteFrequency === "hourly"
-        ? "Horaire temps réel"
+        ? t(language, "pricing_freq_hourly")
         : quoteFrequency === "twice_daily"
-        ? "Biquotidienne"
-        : "Quotidienne";
+        ? t(language, "pricing_freq_twice_daily")
+        : t(language, "pricing_freq_daily");
     const summary = [
       `Demande de déploiement ${BRAND_NAME}`,
       `Entreprise : ${contactCompany}`,
@@ -123,6 +128,10 @@ export function PublicFooter() {
     }
   };
 
+  const T = (key: string, ...args: any[]): string => {
+    return t(language, key, ...args).replace(/{brand}/g, BRAND_NAME);
+  };
+
   return (
     <>
       <footer className="glass-strong border-x-0 border-b-0 rounded-none py-12 px-4 sm:px-6">
@@ -131,8 +140,7 @@ export function PublicFooter() {
             <div className="space-y-3">
               <BrandLogo size="sm" />
               <p className="text-xs text-dyvox-muted leading-relaxed max-w-xs">
-                Plateforme d&apos;intelligence concurrentielle et de veille marché {BRAND_NAME}, conçue
-                pour aider les entreprises à anticiper les évolutions de leur secteur.
+                {T("footer_platform_desc")}
               </p>
               <a
                 href={STUDIO_EXTERNAL_URL}
@@ -140,34 +148,34 @@ export function PublicFooter() {
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 text-xs font-semibold text-dyvox-yellow hover:underline"
               >
-                Développé par Codorah
+                {T("developed_by")}
                 <ArrowUpRight className="w-3.5 h-3.5" />
               </a>
             </div>
 
             <div className="space-y-3">
               <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-dyvox-text">
-                Plateforme
+                {T("footer_platform")}
               </p>
               <ul className="space-y-2 text-xs text-dyvox-muted">
                 <li>
                   <Link href="/" className="hover:text-dyvox-text transition-colors">
-                    Accueil
+                    {T("nav_home")}
                   </Link>
                 </li>
                 <li>
                   <Link href="/produits" className="hover:text-dyvox-text transition-colors">
-                    Produits
+                    {T("nav_products")}
                   </Link>
                 </li>
                 <li>
                   <Link href="/fonctionnalites" className="hover:text-dyvox-text transition-colors">
-                    Fonctionnalités
+                    {T("nav_features")}
                   </Link>
                 </li>
                 <li>
                   <Link href="/tarifs" className="hover:text-dyvox-text transition-colors">
-                    Tarifs &amp; Devis
+                    {T("nav_pricing")}
                   </Link>
                 </li>
               </ul>
@@ -175,22 +183,22 @@ export function PublicFooter() {
 
             <div className="space-y-3">
               <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-dyvox-text">
-                Marché &amp; Studio
+                {T("footer_market_studio")}
               </p>
               <ul className="space-y-2 text-xs text-dyvox-muted">
                 <li>
                   <Link href="/offres" className="hover:text-dyvox-text transition-colors">
-                    Offres et tarifs
+                    {T("nav_offers")}
                   </Link>
                 </li>
                 <li>
                   <Link href="/actualites" className="hover:text-dyvox-text transition-colors">
-                    Actualités du marché
+                    {T("nav_news")}
                   </Link>
                 </li>
                 <li>
                   <Link href="/recrutement" className="hover:text-dyvox-text transition-colors">
-                    Recrutement
+                    {T("nav_careers")}
                   </Link>
                 </li>
                 <li>
@@ -200,7 +208,7 @@ export function PublicFooter() {
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1 hover:text-dyvox-yellow transition-colors"
                   >
-                    Entreprise
+                    {T("nav_company")}
                     <ArrowUpRight className="w-3 h-3" />
                   </a>
                 </li>
@@ -209,7 +217,7 @@ export function PublicFooter() {
 
             <div className="space-y-3">
               <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-dyvox-text">
-                Confidentialité &amp; Business
+                {T("footer_privacy_business")}
               </p>
               <ul className="space-y-2.5 text-xs text-dyvox-muted">
                 <li>
@@ -219,7 +227,7 @@ export function PublicFooter() {
                     className="inline-flex items-center gap-1.5 text-left hover:text-dyvox-yellow transition-colors"
                   >
                     <ShieldCheck className="w-3.5 h-3.5 text-dyvox-yellow" />
-                    Confidentialité &amp; protection des données
+                    {T("footer_privacy_modal_title")}
                   </button>
                 </li>
                 <li>
@@ -233,17 +241,17 @@ export function PublicFooter() {
                     className="inline-flex items-center gap-1.5 text-left hover:text-dyvox-yellow transition-colors"
                   >
                     <BriefcaseBusiness className="w-3.5 h-3.5 text-dyvox-yellow" />
-                    Mettre en place un business · Contact &amp; Devis
+                    {T("footer_contact_title")}
                   </button>
                 </li>
                 <li>
                   <Link href="/auth/login" className="hover:text-dyvox-text transition-colors">
-                    Connexion client
+                    {T("nav_client_login")}
                   </Link>
                 </li>
                 <li>
                   <Link href="/dashboard" className="hover:text-dyvox-text transition-colors">
-                    Tableau de bord
+                    {T("nav_dashboard")}
                   </Link>
                 </li>
               </ul>
@@ -252,7 +260,7 @@ export function PublicFooter() {
 
           <div className="pt-6 border-t border-dyvox-border flex flex-col sm:flex-row items-center justify-between gap-3">
             <p className="font-mono text-xs text-dyvox-muted text-center sm:text-left">
-              {BRAND_COPYRIGHT}
+              {BRAND_COPYRIGHT.replace("{brand}", BRAND_NAME)}
             </p>
             <div className="flex flex-wrap items-center justify-center gap-4 text-[11px] font-mono text-dyvox-muted">
               <button
@@ -260,7 +268,7 @@ export function PublicFooter() {
                 onClick={() => setActiveModal("privacy")}
                 className="hover:text-dyvox-text transition-colors"
               >
-                Confidentialité
+                {T("footer_privacy_modal_title")}
               </button>
               <button
                 type="button"
@@ -271,7 +279,7 @@ export function PublicFooter() {
                 }}
                 className="hover:text-dyvox-text transition-colors"
               >
-                Tarifs EUR / USD / FCFA / JPY
+                {T("footer_currency")}
               </button>
               <a
                 href={STUDIO_EXTERNAL_URL}
@@ -305,7 +313,7 @@ export function PublicFooter() {
               transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
               role="dialog"
               aria-modal="true"
-              aria-label="Politique de confidentialité et protection des données"
+              aria-label={T("footer_privacy_modal_title")}
               className="glass-strong rounded-3xl max-w-2xl w-full max-h-[88vh] overflow-y-auto p-6 sm:p-8 space-y-6"
               onClick={(e) => e.stopPropagation()}
             >
@@ -316,10 +324,10 @@ export function PublicFooter() {
                   </div>
                   <div>
                     <h2 className="text-xl font-bold text-dyvox-text">
-                      Confidentialité &amp; Protection des données
+                      {T("footer_privacy_modal_title")}
                     </h2>
                     <p className="text-xs text-dyvox-muted">
-                      Engagements appliqués à chaque espace de travail {BRAND_NAME}
+                      {T("footer_privacy_modal_sub")}
                     </p>
                   </div>
                 </div>
@@ -327,7 +335,7 @@ export function PublicFooter() {
                   type="button"
                   onClick={() => setActiveModal(null)}
                   className="p-2 rounded-xl border border-dyvox-border hover:bg-dyvox-panelHover text-dyvox-muted hover:text-dyvox-text transition-colors"
-                  aria-label="Fermer la fenêtre de confidentialité"
+                  aria-label={T("footer_privacy_close")}
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -336,20 +344,20 @@ export function PublicFooter() {
               <div className="grid gap-3.5 sm:grid-cols-2">
                 {[
                   {
-                    title: "Cloisonnement strict par espace",
-                    text: "Vos concurrents suivis, captures, analyses et notes stratégiques restent strictement isolés au sein de votre organisation.",
+                    title: T("footer_privacy_point_1_title"),
+                    text: T("footer_privacy_point_1_text"),
                   },
                   {
-                    title: "Chiffrement & Contrôle d'accès",
-                    text: "Les échanges sont chiffrés de bout en bout, les mots de passe sont hachés côté serveur et les sessions protégées.",
+                    title: T("footer_privacy_point_2_title"),
+                    text: T("footer_privacy_point_2_text"),
                   },
                   {
-                    title: "Zéro revente ni croisement client",
-                    text: "Aucune donnée saisie ou collectée dans votre espace n'est revendue, exposée publiquement ou partagée avec d'autres comptes.",
+                    title: T("footer_privacy_point_3_title"),
+                    text: T("footer_privacy_point_3_text"),
                   },
                   {
-                    title: "Transparence & Suppression",
-                    text: "Chaque information affiche sa source et sa date d'observation. Vous conservez la maîtrise complète de vos exports et suppressions.",
+                    title: T("footer_privacy_point_4_title"),
+                    text: T("footer_privacy_point_4_text"),
                   },
                 ].map((item) => (
                   <div
@@ -369,7 +377,7 @@ export function PublicFooter() {
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 text-xs font-semibold text-dyvox-yellow hover:underline"
                 >
-                  Portail Codorah
+                  {T("codorah_portal")}
                   <ArrowUpRight className="w-3.5 h-3.5" />
                 </a>
                 <div className="flex gap-2.5">
@@ -378,14 +386,14 @@ export function PublicFooter() {
                     onClick={() => setActiveModal(null)}
                     className="px-4 py-2 rounded-xl border border-dyvox-border text-xs font-semibold text-dyvox-text hover:bg-dyvox-panelHover transition-colors"
                   >
-                    Fermer
+                    {T("footer_privacy_close")}
                   </button>
                   <Link
                     href="/auth/signup"
                     onClick={() => setActiveModal(null)}
-                    className="px-4 py-2 rounded-xl bg-dyvox-brand text-xs font-bold text-dyvox-ink hover:bg-[#EAB308] transition-colors"
+                    className="px-4 py-2 rounded-xl bg-dyvox-brand text-xs font-bold text-white hover:bg-violet-600 transition-colors"
                   >
-                    Créer un espace protégé
+                    {T("footer_privacy_create")}
                   </Link>
                 </div>
               </div>
@@ -409,7 +417,7 @@ export function PublicFooter() {
               transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
               role="dialog"
               aria-modal="true"
-              aria-label="Mettre en place un business — Tarifs, Devis et Prise de contact"
+              aria-label={T("footer_business_title")}
               className="glass-strong rounded-3xl max-w-4xl w-full max-h-[90vh] overflow-y-auto p-6 sm:p-8 space-y-6"
               onClick={(e) => e.stopPropagation()}
             >
@@ -420,10 +428,10 @@ export function PublicFooter() {
                   </div>
                   <div>
                     <h2 className="text-xl font-bold text-dyvox-text">
-                      Mettre en place votre projet &amp; Devis multi-devises
+                      {T("footer_business_title")}
                     </h2>
                     <p className="text-xs text-dyvox-muted">
-                      Consultez les formules et estimez votre devis en Euro, Dollar, FCFA et Yen
+                      {T("footer_business_sub")}
                     </p>
                   </div>
                 </div>
@@ -431,7 +439,7 @@ export function PublicFooter() {
                   type="button"
                   onClick={() => setActiveModal(null)}
                   className="p-2 rounded-xl border border-dyvox-border hover:bg-dyvox-panelHover text-dyvox-muted hover:text-dyvox-text transition-colors"
-                  aria-label="Fermer la fenêtre business"
+                  aria-label={T("footer_business_close")}
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -448,7 +456,7 @@ export function PublicFooter() {
                         type="button"
                         onClick={() => setCurrency(cur.code)}
                         className={`relative px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors ${
-                          active ? "text-dyvox-ink" : "text-dyvox-muted hover:text-dyvox-text"
+                          active ? "text-white" : "text-dyvox-muted hover:text-dyvox-text"
                         }`}
                       >
                         {active && (
@@ -469,19 +477,19 @@ export function PublicFooter() {
                     type="button"
                     onClick={() => setAnnualBilling(false)}
                     className={`px-3 py-1.5 rounded-lg font-medium transition-colors ${
-                      !annualBilling ? "bg-dyvox-brand text-dyvox-ink font-semibold" : "text-dyvox-muted"
+                      !annualBilling ? "bg-dyvox-brand text-white font-semibold" : "text-dyvox-muted"
                     }`}
                   >
-                    Mensuel
+                    {T("footer_monthly")}
                   </button>
                   <button
                     type="button"
                     onClick={() => setAnnualBilling(true)}
                     className={`px-3 py-1.5 rounded-lg font-medium transition-colors ${
-                      annualBilling ? "bg-dyvox-brand text-dyvox-ink font-semibold" : "text-dyvox-muted"
+                      annualBilling ? "bg-dyvox-brand text-white font-semibold" : "text-dyvox-muted"
                     }`}
                   >
-                    Annuel (-20%)
+                    {T("footer_annual")}
                   </button>
                 </div>
               </div>
@@ -500,8 +508,8 @@ export function PublicFooter() {
                     <div className="flex items-center justify-between gap-2">
                       <h3 className="text-sm font-bold text-dyvox-text">{tier.name}</h3>
                       {tier.recommended && (
-                        <span className="rounded-full bg-dyvox-brand px-2 py-0.5 font-mono text-[9px] font-bold uppercase text-dyvox-ink">
-                          Populaire
+                        <span className="rounded-full bg-dyvox-brand px-2 py-0.5 font-mono text-[9px] font-bold uppercase text-white">
+                          {T("pricing_recommended")}
                         </span>
                       )}
                     </div>
@@ -519,9 +527,9 @@ export function PublicFooter() {
                     </div>
                     <p className="text-xs text-dyvox-muted">{tier.tagline}</p>
                     <div className="text-[11px] text-dyvox-text space-y-1 pt-2 border-t border-dyvox-border">
-                      <p>{tier.competitors}</p>
-                      <p>{tier.sources}</p>
-                      <p className="text-dyvox-yellow font-medium">{tier.frequency}</p>
+                    <p className="text-xs text-dyvox-muted">{tier.competitors}</p>
+                    <p>{tier.sources}</p>
+                    <p className="text-dyvox-yellow font-medium">{tier.frequency}</p>
                     </div>
                   </div>
                 ))}
@@ -533,14 +541,14 @@ export function PublicFooter() {
                   <div className="flex items-center gap-2">
                     <Calculator className="w-4 h-4 text-dyvox-yellow" />
                     <h3 className="text-sm font-bold text-dyvox-text">
-                      Simulateur de devis sur mesure
+                      {T("footer_quote_title")}
                     </h3>
                   </div>
 
                   <div className="space-y-3 text-xs">
                     <div>
                       <div className="flex justify-between mb-1">
-                        <span className="text-dyvox-muted">Concurrents suivis</span>
+                        <span className="text-dyvox-muted">{T("footer_quote_competitors")}</span>
                         <strong className="text-dyvox-text tabular-nums">{quoteCompetitors}</strong>
                       </div>
                       <input
@@ -549,13 +557,13 @@ export function PublicFooter() {
                         max={50}
                         value={quoteCompetitors}
                         onChange={(e) => setQuoteCompetitors(Number(e.target.value))}
-                        aria-label="Nombre de concurrents suivis"
-                        className="w-full accent-yellow-400"
+                        aria-label={T("footer_quote_competitors")}
+                        className="w-full accent-violet-400"
                       />
                     </div>
                     <div>
                       <div className="flex justify-between mb-1">
-                        <span className="text-dyvox-muted">Pages / sources surveillées</span>
+                        <span className="text-dyvox-muted">{T("footer_quote_sources")}</span>
                         <strong className="text-dyvox-text tabular-nums">{quoteSources}</strong>
                       </div>
                       <input
@@ -565,13 +573,13 @@ export function PublicFooter() {
                         step={5}
                         value={quoteSources}
                         onChange={(e) => setQuoteSources(Number(e.target.value))}
-                        aria-label="Nombre de pages ou sources surveillées"
-                        className="w-full accent-yellow-400"
+                        aria-label={T("footer_quote_sources")}
+                        className="w-full accent-violet-400"
                       />
                     </div>
                     <div>
                       <div className="flex justify-between mb-1">
-                        <span className="text-dyvox-muted">Collaborateurs</span>
+                        <span className="text-dyvox-muted">{T("footer_quote_members")}</span>
                         <strong className="text-dyvox-text tabular-nums">{quoteMembers}</strong>
                       </div>
                       <input
@@ -580,13 +588,13 @@ export function PublicFooter() {
                         max={30}
                         value={quoteMembers}
                         onChange={(e) => setQuoteMembers(Number(e.target.value))}
-                        aria-label="Nombre de collaborateurs"
-                        className="w-full accent-yellow-400"
+                        aria-label={T("footer_quote_members")}
+                        className="w-full accent-violet-400"
                       />
                     </div>
                     <div>
                       <label htmlFor="footer-quote-freq" className="block text-dyvox-muted mb-1">
-                        Fréquence de collecte
+                        {T("footer_quote_freq")}
                       </label>
                       <select
                         id="footer-quote-freq"
@@ -596,16 +604,16 @@ export function PublicFooter() {
                         }
                         className="w-full h-9 rounded-xl border border-dyvox-border bg-dyvox-dark px-3 text-xs text-dyvox-text focus:outline-none focus:ring-2 focus:ring-dyvox-yellow/50"
                       >
-                        <option value="daily">Quotidienne</option>
-                        <option value="twice_daily">Biquotidienne</option>
-                        <option value="hourly">Horaire temps réel</option>
+                        <option value="daily">{T("pricing_freq_daily")}</option>
+                        <option value="twice_daily">{T("pricing_freq_twice_daily")}</option>
+                        <option value="hourly">{T("pricing_freq_hourly")}</option>
                       </select>
                     </div>
                   </div>
 
                   <div className="rounded-xl border border-dyvox-yellow/35 bg-dyvox-yellow/10 p-3.5 space-y-1">
                     <p className="font-mono text-[10px] uppercase tracking-wider text-dyvox-yellow">
-                      Estimation devis mensuel
+                      {T("footer_quote_estimate")}
                     </p>
                     <p className="text-xl font-extrabold text-dyvox-text tabular-nums">
                       {formatConvertedPrice(customQuoteEur, currency, annualBilling)} / mois
@@ -627,7 +635,7 @@ export function PublicFooter() {
                   <div className="flex items-center gap-2">
                     <Mail className="w-4 h-4 text-dyvox-yellow" />
                     <h3 className="text-sm font-bold text-dyvox-text">
-                      Initier votre déploiement business
+                      {T("footer_contact_title")}
                     </h3>
                   </div>
 
@@ -641,14 +649,16 @@ export function PublicFooter() {
                     <div className="rounded-xl border border-emerald-500/35 bg-emerald-500/10 p-4 space-y-3">
                       <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 font-semibold text-xs">
                         <CheckCircle2 className="w-4 h-4" />
-                        Devis préparé pour {contactCompany}
+                        {T("footer_contact_quote_prepared", { company: contactCompany })}
                       </div>
                       <p className="text-xs text-dyvox-muted leading-relaxed">
-                        Devis estimé :{" "}
+                        {T("footer_contact_quote_est")} {""}
                         <strong className="text-dyvox-text">
                           {formatConvertedPrice(customQuoteEur, currency, annualBilling)} / mois
                         </strong>{" "}
-                        ({quoteCompetitors} concurrents, {quoteSources} sources, {quoteMembers} accès).
+                        ({quoteCompetitors} concurrents, {quoteSources} sources, {quoteMembers} {T(
+                          "footer_contact_access"
+                        )}).
                       </p>
                       <div className="flex flex-wrap gap-2 pt-1">
                         <button
@@ -657,14 +667,14 @@ export function PublicFooter() {
                           className="inline-flex items-center gap-1.5 rounded-xl border border-dyvox-border bg-dyvox-panel px-3 py-2 text-xs font-semibold text-dyvox-text hover:border-dyvox-yellow/40 transition-colors"
                         >
                           {copiedQuote ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5 text-dyvox-yellow" />}
-                          {copiedQuote ? "Copié !" : "Copier le devis"}
+                          {copiedQuote ? T("footer_quote_copied") : T("footer_quote_copy")}
                         </button>
                         <Link
                           href="/auth/signup"
                           onClick={() => setActiveModal(null)}
-                          className="inline-flex items-center gap-1.5 rounded-xl bg-dyvox-brand px-3.5 py-2 text-xs font-bold text-dyvox-ink hover:bg-[#EAB308] transition-colors"
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-dyvox-brand px-3.5 py-2 text-xs font-bold text-white hover:bg-violet-600 transition-colors"
                         >
-                          Ouvrir mon espace
+                          {T("footer_quote_open_space")}
                         </Link>
                         <a
                           href={STUDIO_EXTERNAL_URL}
@@ -672,7 +682,7 @@ export function PublicFooter() {
                           rel="noopener noreferrer"
                           className="inline-flex items-center gap-1.5 rounded-xl border border-dyvox-border px-3.5 py-2 text-xs font-semibold text-dyvox-text hover:border-dyvox-yellow/40 transition-colors"
                         >
-                          Équipe Codorah
+                          {T("codorah_team")}
                           <ArrowUpRight className="w-3.5 h-3.5" />
                         </a>
                       </div>
@@ -681,42 +691,42 @@ export function PublicFooter() {
                     <>
                       <div className="space-y-1">
                         <label htmlFor="footer-contact-company" className="block text-[11px] font-semibold uppercase tracking-wider text-dyvox-muted">
-                          Entreprise / Projet
+                          {T("footer_contact_company")}
                         </label>
                         <input
                           id="footer-contact-company"
                           type="text"
                           value={contactCompany}
                           onChange={(e) => setContactCompany(e.target.value)}
-                          placeholder="Nom de votre société"
+                          placeholder={T("footer_contact_company_placeholder")}
                           className="w-full rounded-xl border border-dyvox-border bg-dyvox-dark px-3 py-2 text-xs text-dyvox-text focus:outline-none focus:ring-2 focus:ring-dyvox-yellow/50 focus:border-dyvox-yellow transition-all"
                           required
                         />
                       </div>
                       <div className="space-y-1">
                         <label htmlFor="footer-contact-email" className="block text-[11px] font-semibold uppercase tracking-wider text-dyvox-muted">
-                          E-mail professionnel
+                          {T("footer_contact_email")}
                         </label>
                         <input
                           id="footer-contact-email"
                           type="email"
                           value={contactEmail}
                           onChange={(e) => setContactEmail(e.target.value)}
-                          placeholder="nom@votre-entreprise.com"
+                          placeholder={T("footer_contact_email_placeholder")}
                           className="w-full rounded-xl border border-dyvox-border bg-dyvox-dark px-3 py-2 text-xs text-dyvox-text focus:outline-none focus:ring-2 focus:ring-dyvox-yellow/50 focus:border-dyvox-yellow transition-all"
                           required
                         />
                       </div>
                       <div className="space-y-1">
                         <label htmlFor="footer-contact-project" className="block text-[11px] font-semibold uppercase tracking-wider text-dyvox-muted">
-                          Objectifs &amp; besoins
+                          {T("footer_contact_project")}
                         </label>
                         <textarea
                           id="footer-contact-project"
                           rows={2}
                           value={contactProject}
                           onChange={(e) => setContactProject(e.target.value)}
-                          placeholder="Secteur ciblé, nombre d'entités ou intégrations souhaitées…"
+                          placeholder={T("footer_contact_project_placeholder")}
                           className="w-full rounded-xl border border-dyvox-border bg-dyvox-dark px-3 py-2 text-xs text-dyvox-text focus:outline-none focus:ring-2 focus:ring-dyvox-yellow/50 focus:border-dyvox-yellow transition-all"
                         />
                       </div>
@@ -727,14 +737,14 @@ export function PublicFooter() {
                           rel="noopener noreferrer"
                           className="inline-flex items-center gap-1 text-xs font-semibold text-dyvox-yellow hover:underline"
                         >
-                          Site officiel Codorah
+                          {T("codorah_website")}
                           <ArrowUpRight className="w-3.5 h-3.5" />
                         </a>
                         <button
                           type="submit"
-                          className="rounded-xl bg-dyvox-brand px-4 py-2 text-xs font-bold text-dyvox-ink hover:bg-[#EAB308] active:scale-[0.98] transition-all"
+                          className="rounded-xl bg-dyvox-brand px-4 py-2 text-xs font-bold text-white hover:bg-violet-600 active:scale-[0.98] transition-all"
                         >
-                          Préparer mon devis
+                          {T("footer_quote_prepare")}
                         </button>
                       </div>
                     </>

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 import ClientThemeProvider from "@/components/providers/client-theme-provider";
 import { FirstVisitGate } from "@/components/legal/first-visit-gate";
+import { LanguageProvider } from "@/lib/language-provider";
 import { BRAND_NAME, BRAND_DESCRIPTION, BRAND_MARK_PATH } from "@/lib/config";
 import "./globals.css";
 
@@ -55,10 +56,12 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
       <body
-        className={`${plusJakarta.variable} ${jetbrainsMono.variable} font-jakarta bg-dyvox-dark text-dyvox-text antialiased selection:bg-dyvox-brand selection:text-dyvox-ink`}
+        className={`${plusJakarta.variable} ${jetbrainsMono.variable} font-jakarta bg-dyvox-dark text-dyvox-text antialiased selection:bg-dyvox-brand selection:text-white`}
       >
         <ClientThemeProvider>
-          <FirstVisitGate>{children}</FirstVisitGate>
+          <LanguageProvider>
+            <FirstVisitGate>{children}</FirstVisitGate>
+          </LanguageProvider>
         </ClientThemeProvider>
       </body>
     </html>

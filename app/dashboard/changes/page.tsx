@@ -41,7 +41,7 @@ const categories = [
 const importanceLevels = [
   { value: "faible", label: "Faible", color: "text-dyvox-muted border-dyvox-border bg-dyvox-dark" },
   { value: "moyenne", label: "Moyenne", color: "text-blue-600 dark:text-blue-400 border-blue-500/30 bg-blue-500/15" },
-  { value: "elevee", label: "Élevée", color: "text-amber-600 dark:text-amber-400 border-amber-500/30 bg-amber-500/15" },
+  { value: "elevee", label: "Élevée", color: "text-violet-600 dark:text-violet-400 border-violet-500/30 bg-violet-500/15" },
   { value: "critique", label: "Critique", color: "text-red-600 dark:text-red-400 border-red-500/30 bg-red-500/15" },
 ];
 
@@ -56,7 +56,7 @@ const categoryColors: Record<string, string> = {
   offre: "border-purple-500/30 bg-purple-500/10 text-purple-600 dark:text-purple-400",
   fonctionnalite: "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
   produit: "border-teal-500/30 bg-teal-500/10 text-teal-600 dark:text-teal-400",
-  actualite: "border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400",
+  actualite: "border-violet-500/30 bg-violet-500/10 text-violet-600 dark:text-violet-400",
   communication: "border-pink-500/30 bg-pink-500/10 text-pink-600 dark:text-pink-400",
   page: "border-dyvox-border bg-dyvox-dark text-dyvox-muted",
 };
@@ -375,7 +375,7 @@ export default function ChangesPage() {
                     selectedEvent.certainty === "confirme"
                       ? "text-emerald-600 dark:text-emerald-400 border-emerald-500/30 bg-emerald-500/10"
                       : selectedEvent.certainty === "incertain"
-                      ? "text-amber-600 dark:text-amber-400 border-amber-500/30 bg-amber-500/10"
+                      ? "text-violet-600 dark:text-violet-400 border-violet-500/30 bg-violet-500/10"
                       : "text-dyvox-muted border-dyvox-border bg-dyvox-dark"
                   }`}
                 >
@@ -449,11 +449,11 @@ export default function ChangesPage() {
             <div className="rounded-2xl border border-dyvox-border bg-dyvox-dark/45 p-4 space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="flex items-center gap-2 text-xs font-semibold text-dyvox-text">
-                  <Flag className="w-3.5 h-3.5 text-amber-500" />
+                  <Flag className="w-3.5 h-3.5 text-violet-500" />
                   Qualité de l&apos;observation
                 </span>
                 {selectedEvent.is_flagged_incorrect ? (
-                  <Badge variant="outline" className="text-amber-600 dark:text-amber-400 border-amber-500/35 bg-amber-500/10">
+                  <Badge variant="outline" className="text-violet-600 dark:text-violet-400 border-violet-500/35 bg-violet-500/10">
                     Signalée comme incorrecte
                   </Badge>
                 ) : (
@@ -663,7 +663,7 @@ export default function ChangesPage() {
                             e.certainty === "confirme"
                               ? "text-emerald-600 dark:text-emerald-400 border-emerald-500/30 bg-emerald-500/10"
                               : e.certainty === "incertain"
-                              ? "text-amber-600 dark:text-amber-400 border-amber-500/30 bg-amber-500/10"
+                              ? "text-violet-600 dark:text-violet-400 border-violet-500/30 bg-violet-500/10"
                               : "text-dyvox-muted border-dyvox-border bg-dyvox-dark"
                           }`}
                         >

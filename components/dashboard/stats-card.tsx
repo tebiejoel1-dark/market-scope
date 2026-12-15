@@ -23,7 +23,7 @@ export function StatsCard({
   changeLabel = "",
   icon: Icon,
   gradient = "from-dyvox-yellow/15 via-transparent to-transparent",
-  barColor = "#FACC15",
+  barColor = "#7C3AED",
   barPct = 0,
 }: StatsCardProps) {
   const { ref, handlers } = useGlassHover<HTMLDivElement>(true);

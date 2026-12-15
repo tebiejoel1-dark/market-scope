@@ -193,12 +193,12 @@ export default function AssistantPage() {
                       onClick={() => setSelectedThreadId(t.id)}
                       className={`w-full text-left px-3 py-2.5 rounded-xl text-sm transition-all ${
                         active
-                          ? "bg-dyvox-brand text-dyvox-ink font-semibold shadow-sm"
+                          ? "bg-dyvox-brand text-white font-semibold shadow-sm"
                           : "text-dyvox-text hover:bg-dyvox-panelHover"
                       }`}
                     >
                       <p className="truncate font-medium">{t.title || "Conversation"}</p>
-                      <p className={`text-[11px] font-mono mt-0.5 ${active ? "text-dyvox-ink/75" : "text-dyvox-muted"}`}>
+                      <p className={`text-[11px] font-mono mt-0.5 ${active ? "text-white/75" : "text-dyvox-muted"}`}>
                         {t.updated_at ? new Date(t.updated_at).toLocaleDateString("fr-FR") : ""}
                       </p>
                     </button>
@@ -246,13 +246,13 @@ export default function AssistantPage() {
                     <div
                       className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm ${
                         m.role === "user"
-                          ? "bg-dyvox-brand text-dyvox-ink font-medium"
+                          ? "bg-dyvox-brand text-white font-medium"
                           : "bg-dyvox-dark border border-dyvox-border text-dyvox-text"
                       }`}
                     >
                       <div className="whitespace-pre-wrap leading-relaxed">{m.content}</div>
                       {m.role === "assistant" && m.insufficient_data && (
-                        <div className="mt-2.5 flex items-center gap-1.5 text-xs text-amber-600 dark:text-amber-400">
+                        <div className="mt-2.5 flex items-center gap-1.5 text-xs text-violet-600 dark:text-violet-400">
                           <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0" />
                           <span className="font-medium">
                             Données insuffisantes dans l&apos;espace pour une réponse complète.

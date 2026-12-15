@@ -178,11 +178,11 @@ export default function AnalysesPage() {
 
                     {a.hypotheses && a.hypotheses.length > 0 && (
                       <div className="space-y-1.5">
-                        <h4 className="font-mono text-[11px] font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider">Hypothèses</h4>
+                        <h4 className="font-mono text-[11px] font-bold text-violet-600 dark:text-violet-400 uppercase tracking-wider">Hypothèses</h4>
                         <ul className="space-y-1 text-xs text-dyvox-text">
                           {a.hypotheses.map((h: string, i: number) => (
                             <li key={i} className="flex items-start gap-2">
-                              <span className="text-amber-600 dark:text-amber-400">•</span>
+                              <span className="text-violet-600 dark:text-violet-400">•</span>
                               <span>{h}</span>
                             </li>
                           ))}
@@ -256,12 +256,12 @@ export default function AnalysesPage() {
                           <Button
                             variant={a.user_feedback === "insuffisante" ? "outline" : "ghost"}
                             size="sm"
-                            className={`p-1.5 h-8 ${a.user_feedback === "insuffisante" ? "border-amber-500/50 bg-amber-500/15" : ""}`}
+                            className={`p-1.5 h-8 ${a.user_feedback === "insuffisante" ? "border-violet-500/50 bg-violet-500/15" : ""}`}
                             disabled={saving.has(a.id)}
                             onClick={() => sendFeedback(a.id, "insuffisante", noteDrafts[a.id])}
                             title="Insuffisante"
                           >
-                            <AlertTriangle className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+                            <AlertTriangle className="w-3.5 h-3.5 text-violet-600 dark:text-violet-400" />
                           </Button>
                           <Button
                             variant={a.user_feedback === "incorrecte" ? "outline" : "ghost"}

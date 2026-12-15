@@ -88,14 +88,14 @@ export default function SignupPage() {
     strength.level === "fort"
       ? "bg-emerald-500"
       : strength.level === "moyen"
-      ? "bg-amber-500"
+      ? "bg-violet-500"
       : "bg-red-500";
 
   const strengthTextClass =
     strength.level === "fort"
       ? "text-emerald-500"
       : strength.level === "moyen"
-      ? "text-amber-500"
+      ? "text-violet-500"
       : "text-red-500";
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -467,11 +467,11 @@ export default function SignupPage() {
               <button
                 type="submit"
                 disabled={isLoading || !formCheck.success}
-                className="group w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl font-bold text-sm text-dyvox-ink bg-dyvox-brand hover:bg-[#EAB308] focus:outline-none focus:ring-2 focus:ring-dyvox-yellow/60 transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-dyvox-glow mt-2 active:scale-[0.98]"
+                className="group w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl font-bold text-sm text-white bg-dyvox-brand hover:bg-violet-600 focus:outline-none focus:ring-2 focus:ring-dyvox-yellow/60 transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-dyvox-glow mt-2 active:scale-[0.98]"
               >
                 {isLoading ? (
                   <>
-                    <span className="w-4 h-4 rounded-full border-2 border-dyvox-ink border-t-transparent animate-spin" />
+                    <span className="w-4 h-4 rounded-full border-2 border-dyvox-yellow border-t-transparent animate-spin" />
                     Création en cours…
                   </>
                 ) : (

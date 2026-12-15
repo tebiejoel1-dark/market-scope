@@ -393,7 +393,7 @@ export default function ReportsPage() {
                           onClick={() => toggleCompetitor(c.id)}
                           className={`px-3 py-1.5 rounded-xl text-xs border transition-colors ${
                             active
-                              ? "bg-dyvox-brand text-dyvox-ink border-transparent font-semibold"
+                              ? "bg-dyvox-brand text-white border-transparent font-semibold"
                               : "border-dyvox-border bg-dyvox-dark text-dyvox-muted hover:text-dyvox-text"
                           }`}
                         >

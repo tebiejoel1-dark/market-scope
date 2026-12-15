@@ -1,67 +1,75 @@
+"use client";
+
 import Link from "next/link";
 import { Globe, Layers, BarChart3, Bell, MessageCircle, FileText, ArrowRight, CheckCircle2 } from "lucide-react";
 import { PublicShell } from "@/components/layout/public-shell";
 import { GlassCard, GlassImage } from "@/components/ui/glass-card";
 import { MotionFadeIn, MotionHeroIn, MotionStaggerItem } from "@/components/ui/motion-primitives";
-import { BRAND_NAME, STUDIO_MEDIA } from "@/lib/config";
+import { STUDIO_MEDIA } from "@/lib/config";
+import { useLanguage, t, type Language } from "@/lib/language-provider";
 
 export const dynamic = "force-dynamic";
 
 const MODULES = [
   {
     code: "Module 01",
-    title: "Radar — Surveillance continue",
-    desc: "Suivez automatiquement les pages clés de vos concurrents : tarifs, produits, offres commerciales, carrières et actualités.",
+    titleKey: "products_module_01_title",
+    descKey: "products_module_01_desc",
     icon: Globe,
     highlights: [
-      "Historique horodaté des captures et empreintes de page",
-      "Comparaison avant / après lisible en un coup d'œil",
-      "Signalement transparent des pages bloquées ou inaccessibles",
+      "products_module_01_h1",
+      "products_module_01_h2",
+      "products_module_01_h3",
     ],
   },
   {
     code: "Module 02",
-    title: "Insights — Analyse & Comparatif",
-    desc: "Transformez chaque changement brut en fiche structurée distinguant faits observés, interprétations et pistes d'action.",
+    titleKey: "products_module_02_title",
+    descKey: "products_module_02_desc",
     icon: BarChart3,
     highlights: [
-      "Comparateur côte à côte multi-concurrents",
-      "Suivi historique des hausses et baisses tarifaires",
-      "Traçabilité directe vers la source et la date d'observation",
+      "products_module_02_h1",
+      "products_module_02_h2",
+      "products_module_02_h3",
     ],
   },
   {
     code: "Module 03",
-    title: "Copilot — Alertes, Rapports & Assistant",
-    desc: "Centralisez vos alertes par criticité, interrogez votre base de veille et exportez des rapports prêts à partager.",
+    titleKey: "products_module_03_title",
+    descKey: "products_module_03_desc",
     icon: MessageCircle,
     highlights: [
-      "Assistant conversationnel appuyé uniquement sur vos données vérifiées",
-      "Alertes filtrées par niveau d'impact et catégorie",
-      "Rapports synthétiques à la demande, hebdomadaires ou mensuels",
+      "products_module_03_h1",
+      "products_module_03_h2",
+      "products_module_03_h3",
     ],
   },
 ];
 
 const AUDIENCES = [
   {
-    role: "Responsable Marketing & Product Marketing",
-    needs: "Suivre les lancements, ajuster les propositions de valeur et réagir vite aux mouvements tarifaires.",
+    roleKey: "products_audience_1_role",
+    needsKey: "products_audience_1_needs",
     icon: Layers,
   },
   {
-    role: "Responsable Produit",
-    needs: "Repérer les nouvelles fonctionnalités ajoutées chez les concurrents et nourrir la feuille de route.",
+    roleKey: "products_audience_2_role",
+    needsKey: "products_audience_2_needs",
     icon: FileText,
   },
   {
-    role: "Dirigeant & Conseil stratégique",
-    needs: "Disposer d'une vue stratégique consolidée par espace de travail avec des rapports exécutifs fiables.",
+    roleKey: "products_audience_3_role",
+    needsKey: "products_audience_3_needs",
     icon: Bell,
   },
 ];
 
 export default function ProduitsPage() {
+  const { language } = useLanguage();
+  const T = (key: string, ...args: any[]): string => {
+    return t(language, key, ...args).replace(/{brand}/g, "MarketScope");
+  };
+
   return (
     <PublicShell>
       <section className="relative py-20 px-4 sm:px-6 border-b border-dyvox-border overflow-hidden">
@@ -73,15 +81,14 @@ export default function ProduitsPage() {
         />
         <MotionHeroIn className="relative z-10 max-w-4xl mx-auto text-center">
           <span className="font-mono text-xs font-semibold uppercase tracking-[0.2em] text-dyvox-yellow">
-            Suite Produit {BRAND_NAME}
+            {T("products_title")}
           </span>
           <h1 className="mt-4 text-3xl sm:text-5xl font-extrabold tracking-tight text-dyvox-text">
-            {BRAND_NAME}, la plateforme conçue pour{" "}
-            <span className="text-dyvox-yellow">exploiter votre veille</span>
+            {T("products_h1")}{" "}
+            <span className="text-dyvox-yellow">{T("products_highlight")}</span>
           </h1>
           <p className="mt-5 text-base sm:text-lg text-dyvox-muted max-w-2xl mx-auto leading-relaxed">
-            Consacrez moins de temps au relevé manuel et davantage à vos décisions commerciales,
-            tarifaires et produit.
+            {T("products_sub")}
           </p>
         </MotionHeroIn>
       </section>
@@ -101,13 +108,13 @@ export default function ProduitsPage() {
                       <Icon className="w-5 h-5" />
                     </div>
                   </div>
-                  <h2 className="text-lg font-bold text-dyvox-text mb-2">{mod.title}</h2>
-                  <p className="text-sm text-dyvox-muted leading-relaxed mb-5">{mod.desc}</p>
+                  <h2 className="text-lg font-bold text-dyvox-text mb-2">{T(mod.titleKey)}</h2>
+                  <p className="text-sm text-dyvox-muted leading-relaxed mb-5">{T(mod.descKey)}</p>
                   <ul className="mt-auto space-y-2.5 pt-4 border-t border-dyvox-border">
                     {mod.highlights.map((h) => (
                       <li key={h} className="flex items-start gap-2 text-xs text-dyvox-text">
                         <CheckCircle2 className="w-4 h-4 text-dyvox-yellow flex-shrink-0 mt-0.5" />
-                        <span>{h}</span>
+                        <span>{T(h)}</span>
                       </li>
                     ))}
                   </ul>
@@ -119,26 +126,26 @@ export default function ProduitsPage() {
 
         <GlassImage
           src={STUDIO_MEDIA.dataReporting}
-          alt="Couverture analytique et suivi multi-marchés"
-          caption={`${BRAND_NAME} — Collecte, comparatifs tarifaires et synthèse marché`}
+          alt={T("products_data_reporting_alt")}
+          caption={`${T("products_title")} — Collecte, comparatifs tarifaires et synthèse marché`}
           aspectClassName="aspect-[21/9]"
         />
 
         <div className="pt-2">
           <MotionFadeIn>
             <h2 className="text-2xl font-bold text-dyvox-text mb-6 text-center">
-              Conçu pour les équipes orientées décision
+              {T("products_for_teams")}
             </h2>
           </MotionFadeIn>
           <div className="grid gap-5 md:grid-cols-3">
             {AUDIENCES.map((aud, idx) => {
               const Icon = aud.icon;
               return (
-                <MotionStaggerItem key={aud.role} index={idx}>
+                <MotionStaggerItem key={aud.roleKey} index={idx}>
                   <GlassCard className="p-6 space-y-3 h-full">
                     <Icon className="w-5 h-5 text-dyvox-yellow" />
-                    <h3 className="text-base font-semibold text-dyvox-text">{aud.role}</h3>
-                    <p className="text-sm text-dyvox-muted leading-relaxed">{aud.needs}</p>
+                    <h3 className="text-base font-semibold text-dyvox-text">{T(aud.roleKey)}</h3>
+                    <p className="text-sm text-dyvox-muted leading-relaxed">{T(aud.needsKey)}</p>
                   </GlassCard>
                 </MotionStaggerItem>
               );
@@ -150,16 +157,16 @@ export default function ProduitsPage() {
           <GlassCard strong className="gradient-border p-8">
             <div className="flex flex-col sm:flex-row items-center justify-between gap-6">
               <div>
-                <h3 className="text-xl font-bold text-dyvox-text">Démarrez votre espace de veille</h3>
+                <h3 className="text-xl font-bold text-dyvox-text">{T("products_start")}</h3>
                 <p className="text-sm text-dyvox-muted mt-1">
-                  Configurez votre profil entreprise et vos premiers concurrents en quelques minutes.
+                  {T("products_start_sub")}
                 </p>
               </div>
               <Link
                 href="/auth/signup"
-                className="inline-flex items-center gap-2 rounded-xl bg-dyvox-brand px-6 py-3 text-sm font-bold text-dyvox-ink hover:bg-[#EAB308] active:scale-[0.98] transition-all whitespace-nowrap"
+                className="inline-flex items-center gap-2 rounded-xl bg-dyvox-brand px-6 py-3 text-sm font-bold text-white hover:bg-violet-600 active:scale-[0.98] transition-all whitespace-nowrap"
               >
-                Créer un espace
+                {T("products_create_space")}
                 <ArrowRight className="w-4 h-4" />
               </Link>
             </div>

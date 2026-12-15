@@ -125,7 +125,7 @@ export default function CompetitorsPage() {
   const priorityColors: Record<string, string> = {
     basse: "bg-dyvox-dark text-dyvox-muted border-dyvox-border",
     moyenne: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/30",
-    haute: "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30",
+    haute: "bg-violet-500/15 text-violet-600 dark:text-violet-400 border-violet-500/30",
     critique: "bg-red-500/15 text-red-600 dark:text-red-400 border-red-500/30",
   };
 

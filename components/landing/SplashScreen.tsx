@@ -3,18 +3,20 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { BRAND_NAME, BRAND_SUBTITLE, BRAND_MARK_PATH } from "@/lib/config";
+import { useLanguage, t, type Language } from "@/lib/language-provider";
 
 interface SplashScreenProps {
+  language: Language;
   onComplete: () => void;
 }
 
 const BOOT_PHASES = [
-  { pct: 35, label: "Préparation de l'espace de veille" },
-  { pct: 72, label: "Calibration de l'interface" },
-  { pct: 100, label: `Plateforme ${BRAND_NAME} prête` },
+  { pct: 35, labelKey: "splash_boot_1" },
+  { pct: 72, labelKey: "splash_boot_2" },
+  { pct: 100, labelKey: "splash_boot_3" },
 ];
 
-export function SplashScreen({ onComplete }: SplashScreenProps) {
+export function SplashScreen({ language, onComplete }: SplashScreenProps) {
   const [phaseIndex, setPhaseIndex] = useState(0);
   const [exiting, setExiting] = useState(false);
   const doneRef = useRef(false);
@@ -56,7 +58,6 @@ export function SplashScreen({ onComplete }: SplashScreenProps) {
       clearTimeout(t2);
       clearTimeout(t3);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const phase = BOOT_PHASES[phaseIndex];
@@ -113,7 +114,9 @@ export function SplashScreen({ onComplete }: SplashScreenProps) {
 
         <div className="mt-7 w-64 sm:w-72 space-y-2">
           <div className="flex items-center justify-between font-mono text-[11px]">
-            <span className="text-dyvox-muted truncate pr-2">{phase.label}</span>
+            <span className="text-dyvox-muted truncate pr-2">
+              {t(language, phase.labelKey).replace(/{brand}/g, BRAND_NAME)}
+            </span>
             <span className="font-bold text-dyvox-yellow tabular-nums">{phase.pct}%</span>
           </div>
           <div className="h-1.5 w-full overflow-hidden rounded-full bg-dyvox-border">
@@ -129,7 +132,7 @@ export function SplashScreen({ onComplete }: SplashScreenProps) {
           onClick={finish}
           className="mt-7 inline-flex items-center gap-1.5 rounded-full border border-dyvox-border bg-dyvox-panel/80 px-3.5 py-1.5 font-mono text-[11px] text-dyvox-muted hover:text-dyvox-text hover:border-dyvox-yellow/40 transition-colors"
         >
-          Accéder directement
+          {t(language, "splash_access")}
           <ArrowRight className="h-3 w-3" />
         </button>
       </div>
