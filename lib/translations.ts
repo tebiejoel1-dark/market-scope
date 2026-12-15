@@ -40,6 +40,14 @@ export const translations: Translations = {
     nav_close: "Fermer",
     nav_open: "Ouvrir la navigation",
     nav_lang: "Langue",
+    pwa_install: "Télécharger l'app",
+    pwa_install_ios: "Installer l'app",
+    pwa_ios_step1: "Appuyez sur Partager",
+    pwa_ios_step2: "Puis sur \"Sur l'écran d'accueil\"",
+    pwa_ios_done: "C'est installé",
+    pwa_settings_title: "Installer MarketScope",
+    pwa_settings_desc: "Ajoutez MarketScope à votre écran d'accueil pour un accès direct et rapide.",
+    pwa_settings_button: "Télécharger l'application",
 
     // --- Home Page ---
     home_hero_title: "Comprenez votre marché",
@@ -477,6 +485,14 @@ export const translations: Translations = {
     nav_close: "Close",
     nav_open: "Open navigation",
     nav_lang: "Language",
+    pwa_install: "Download app",
+    pwa_install_ios: "Install app",
+    pwa_ios_step1: "Tap Share",
+    pwa_ios_step2: "Then \"Add to Home Screen\"",
+    pwa_ios_done: "Installed",
+    pwa_settings_title: "Install MarketScope",
+    pwa_settings_desc: "Add MarketScope to your home screen for direct and fast access.",
+    pwa_settings_button: "Download application",
 
     // --- Home Page ---
     home_hero_title: "Understand your market",

@@ -25,7 +25,14 @@ export const metadata: Metadata = {
   description: BRAND_DESCRIPTION,
   icons: {
     icon: BRAND_MARK_PATH,
+    apple: [BRAND_MARK_PATH],
   },
+  openGraph: {
+    siteName: BRAND_NAME,
+    title: `${BRAND_NAME} — Intelligence concurrentielle`,
+    description: BRAND_DESCRIPTION,
+  },
+  themeColor: "#6D28D9",
 };
 
 const themeInitScript = `
@@ -45,6 +52,18 @@ const themeInitScript = `
 })();
 `;
 
+const swRegisterScript = `
+(function() {
+  if ("serviceWorker" in navigator && window.location.protocol === "https:") {
+    navigator.serviceWorker.register("/sw.js").then(function(reg) {
+      // Service worker registered
+    }).catch(function(err) {
+      // Registration failed
+    });
+  }
+})();
+`;
+
 export default function RootLayout({
   children,
 }: {
@@ -54,6 +73,12 @@ export default function RootLayout({
     <html lang="fr" className="dark" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        <link rel="manifest" href="/manifest.json" />
+        <link rel="apple-touch-icon" href="/icon-192x192.png" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+        <meta name="apple-mobile-web-app-title" content="MarketScope" />
+        <meta name="theme-color" content="#6D28D9" />
       </head>
       <body
         className={`${plusJakarta.variable} ${jetbrainsMono.variable} font-jakarta bg-dyvox-dark text-dyvox-text antialiased selection:bg-dyvox-brand selection:text-white`}
@@ -63,6 +88,7 @@ export default function RootLayout({
             <FirstVisitGate>{children}</FirstVisitGate>
           </LanguageProvider>
         </ClientThemeProvider>
+        <script dangerouslySetInnerHTML={{ __html: swRegisterScript }} />
       </body>
     </html>
   );

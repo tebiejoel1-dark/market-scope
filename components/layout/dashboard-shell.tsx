@@ -12,6 +12,9 @@ import {
   readStoredPrivacyConsent,
 } from "@/components/legal/first-visit-gate";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
+import { usePWAInstall } from "@/hooks/use-pwa-install";
+import { useLanguage, t } from "@/lib/language-provider";
+import { Download } from "lucide-react";
 
 const TAB_ROUTES = [
   "/dashboard",
@@ -82,6 +85,8 @@ export function DashboardShell({
   const [guideOpen, setGuideOpen] = useState(false);
   const [autoOnboardingOpen, setAutoOnboardingOpen] = useState(false);
   const userIdentityRef = useRef<{ id: string; email: string | null } | null>(null);
+  const { canInstall, install, isInstalled, isIOS, iosInstructionsShown } = usePWAInstall();
+  const { language } = useLanguage();
 
   const persistOnboardingDone = useCallback(
     async (userId?: string, email?: string | null) => {
@@ -255,6 +260,29 @@ export function DashboardShell({
               activeIndex={activeTab}
               onChange={handleTabChange}
             />
+            {canInstall && !isInstalled && (
+              <button
+                type="button"
+                onClick={install}
+                className="ml-4 inline-flex items-center gap-1.5 rounded-xl bg-dyvox-brand px-3 py-2 text-xs sm:text-sm font-bold text-white hover:bg-violet-600 shadow-dyvox-glow transition-all duration-200 active:scale-[0.98] whitespace-nowrap"
+                aria-label={isIOS ? t(language, "pwa_install_ios") : t(language, "pwa_install")}
+              >
+                <Download className="w-3 h-3" />
+                <span className="hidden sm:inline">
+                  {isIOS ? t(language, "pwa_install_ios") : t(language, "pwa_install")}
+                </span>
+                {isIOS && iosInstructionsShown && (
+                  <span className="ml-2 text-[10px] opacity-75">
+                    {t(language, "pwa_ios_step1")}
+                  </span>
+                )}
+              </button>
+            )}
+            {isIOS && iosInstructionsShown && (
+              <div className="text-[10px] text-dyvox-muted mt-1">
+                {t(language, "pwa_ios_step2")}
+              </div>
+            )}
           </div>
 
           <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1440px] w-full mx-auto print-full-width">

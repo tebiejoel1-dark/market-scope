@@ -13,6 +13,7 @@ import {
   UserPlus,
   Trash2,
   Receipt,
+  Download,
 } from "lucide-react";
 import { useSupabase } from "@/lib/workspace";
 import { Button } from "@/components/ui/button";
@@ -26,6 +27,8 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { DashboardSkeleton } from "@/components/ui/page-loader";
+import { usePWAInstall } from "@/hooks/use-pwa-install";
+import { useLanguage, t } from "@/lib/language-provider";
 
 interface TeamMemberItem {
   id: string;
@@ -38,6 +41,8 @@ interface TeamMemberItem {
 export default function SettingsPage() {
   const router = useRouter();
   const supabase = useSupabase();
+  const { canInstall, install, isInstalled, isIOS, iosInstructionsShown } = usePWAInstall();
+  const { language } = useLanguage();
   const [workspaceId, setWorkspaceId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<string>("workspace");
   const [isLoading, setIsLoading] = useState(true);
@@ -399,11 +404,49 @@ export default function SettingsPage() {
                     Modifier le profil
                   </Button>
                 </div>
-              </CardContent>
-            </Card>
-          )}
+                </CardContent>
+              </Card>
+            )}
 
-          {activeTab === "members" && (
+            {canInstall && !isInstalled && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2 text-base">
+                    <Download className="w-4 h-4 text-dyvox-yellow" />
+                    {t(language, "pwa_settings_title")}
+                  </CardTitle>
+                  <CardDescription>{t(language, "pwa_settings_desc")}</CardDescription>
+                </CardHeader>
+                <CardContent className="p-6 text-center">
+                  <p className="text-sm text-dyvox-muted mb-4">
+                    {isIOS
+                      ? t(language, "pwa_ios_step1")
+                      : "Ajoutez MarketScope à votre écran d'accueil pour y accéder en un clic, comme une application native."}
+                  </p>
+                  {isIOS && (
+                    <p className="text-[10px] text-dyvox-muted mb-3">
+                      {t(language, "pwa_ios_step2")}
+                    </p>
+                  )}
+                  <Button
+                    type="button"
+                    onClick={install}
+                    variant="default"
+                    className="w-full sm:w-auto bg-dyvox-brand text-white hover:bg-violet-600 shadow-dyvox-glow"
+                  >
+                    {isIOS ? t(language, "pwa_install_ios") : t(language, "pwa_settings_button")}
+                    <Download className="w-4 h-4 ml-2" />
+                  </Button>
+                  {isIOS && iosInstructionsShown && (
+                    <p className="mt-3 text-xs text-dyvox-muted">
+                      {t(language, "pwa_ios_done")}
+                    </p>
+                  )}
+                </CardContent>
+              </Card>
+            )}
+
+            {activeTab === "members" && (
             <div className="space-y-6">
               {currentRole === "admin" && (
                 <Card>

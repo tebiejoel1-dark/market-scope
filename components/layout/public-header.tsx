@@ -4,10 +4,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowUpRight, ChevronRight, Menu, X, Globe } from "lucide-react";
+import { ArrowUpRight, ChevronRight, Download, Menu, X, Globe } from "lucide-react";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { BrandLogo } from "@/components/ui/brand-logo";
 import { useGlassHover } from "@/hooks/use-glass-hover";
+import { usePWAInstall } from "@/hooks/use-pwa-install";
 import { STUDIO_EXTERNAL_URL } from "@/lib/config";
 import { cn } from "@/lib/utils";
 import { useLanguage, t, type Language } from "@/lib/language-provider";
@@ -30,6 +31,7 @@ export function PublicHeader({ language, setLanguage }: { language: Language; se
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const { ref, handlers } = useGlassHover<HTMLElement>(true);
+  const { canInstall, install, isInstalled, isIOS, iosInstructionsShown } = usePWAInstall();
 
   useEffect(() => {
     if (!mobileOpen) return;
@@ -48,9 +50,9 @@ export function PublicHeader({ language, setLanguage }: { language: Language; se
       onMouseMove={handlers.onMouseMove}
       onMouseEnter={handlers.onMouseEnter}
       onMouseLeave={handlers.onMouseLeave}
-      className="glass-strong glass-spotlight sticky top-0 z-30 border-x-0 border-t-0 rounded-none transition-all duration-300"
+      className="glass-strong glass-spotlight sticky top-0 z-30 border-x-0 border-t-0 rounded-none transition-all duration-300 overflow-x-hidden"
     >
-      <div className="relative z-[3] max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4">
+      <div className="relative z-[3] max-w-7xl mx-auto px-3 sm:px-4 h-16 flex items-center justify-between gap-1 sm:gap-2">
         <Link
           href="/"
           className="focus:outline-none flex-shrink-0 transition-transform duration-200 hover:scale-[1.01]"
@@ -59,9 +61,10 @@ export function PublicHeader({ language, setLanguage }: { language: Language; se
           <BrandLogo size="sm" />
         </Link>
 
+        {/* Navigation centrale : cachée sur tablette et mobile, affichée sur desktop xl+ */}
         <nav
           aria-label="Navigation principale"
-          className="hidden lg:flex items-center gap-0.5 xl:gap-1.5 text-xs font-medium"
+          className="hidden xl:flex items-center gap-0.5 text-xs font-medium"
         >
           {PUBLIC_NAV_LINKS.map((item) => {
             const active = !item.external && pathname === item.href;
@@ -73,7 +76,7 @@ export function PublicHeader({ language, setLanguage }: { language: Language; se
                   href={item.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 px-2.5 xl:px-3 py-1.5 rounded-xl text-dyvox-muted hover:text-dyvox-text hover:bg-dyvox-panelHover/60 transition-all duration-200 whitespace-nowrap"
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-xl text-dyvox-muted hover:text-dyvox-text hover:bg-dyvox-panelHover/60 transition-all duration-200 whitespace-nowrap"
                 >
                   <span>{navLabel(item.labelKey)}</span>
                   <ArrowUpRight className="w-3 h-3 opacity-75" />
@@ -86,7 +89,7 @@ export function PublicHeader({ language, setLanguage }: { language: Language; se
                 key={item.labelKey}
                 href={item.href}
                 className={cn(
-                  "relative px-2.5 xl:px-3 py-1.5 rounded-xl transition-colors duration-200 whitespace-nowrap",
+                  "relative px-2 py-1 rounded-xl transition-colors duration-200 whitespace-nowrap",
                   active
                     ? "text-dyvox-yellow font-semibold"
                     : "text-dyvox-muted hover:text-dyvox-text hover:bg-dyvox-panelHover/45"
@@ -105,34 +108,54 @@ export function PublicHeader({ language, setLanguage }: { language: Language; se
           })}
         </nav>
 
-        <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
+        {/* Actions à droite : toujours compactes */}
+        <div className="flex items-center gap-1 sm:gap-1.5 flex-shrink-0">
+          {/* Bouton Télécharger l'app (disponible sur desktop et tablette, pas en mobile drawer) */}
+          {canInstall && !isInstalled && (
+            <button
+              type="button"
+              onClick={install}
+              className="inline-flex items-center gap-1 rounded-xl bg-dyvox-brand px-2 py-1 text-xs font-bold text-white hover:bg-violet-600 shadow-dyvox-glow transition-all duration-200 active:scale-[0.98] whitespace-nowrap"
+              aria-label={isIOS ? t(language, "pwa_install_ios") : t(language, "pwa_install")}
+            >
+              <Download className="w-3 h-3" />
+              <span className="hidden sm:inline">
+                {isIOS ? t(language, "pwa_install_ios") : t(language, "pwa_install")}
+              </span>
+            </button>
+          )}
+          {isIOS && iosInstructionsShown && (
+            <div className="text-[10px] text-dyvox-muted">
+              {t(language, "pwa_ios_step2")}
+            </div>
+          )}
           <ThemeToggle />
           <button
             type="button"
             onClick={() => setLanguage(language === "fr" ? "en" : "fr")}
-            className="inline-flex items-center gap-1 rounded-xl border border-dyvox-border bg-dyvox-dark px-2.5 py-1.5 text-xs font-semibold text-dyvox-text hover:border-dyvox-yellow/40 transition-colors"
+            className="inline-flex items-center gap-1 rounded-xl border border-dyvox-border bg-dyvox-dark px-2 py-1 text-xs font-semibold text-dyvox-text hover:border-dyvox-yellow/40 transition-colors"
             aria-label={t(language, "nav_lang")}
           >
             <Globe className="w-3 h-3" />
-            <span className="ml-1">{language === "fr" ? "FR" : "EN"}</span>
+            <span className="hidden sm:inline">{language === "fr" ? "FR" : "EN"}</span>
           </button>
           <Link
             href="/auth/login"
-            className="hidden sm:inline-flex items-center px-2.5 xl:px-3 py-2 text-xs font-medium text-dyvox-muted hover:text-dyvox-text transition-colors whitespace-nowrap"
+            className="hidden sm:inline-flex items-center px-2 py-1 text-xs font-medium text-dyvox-muted hover:text-dyvox-text transition-colors whitespace-nowrap"
           >
             {t(language, "nav_login")}
           </Link>
           <Link
             href="/auth/signup"
-            className="inline-flex items-center gap-1 rounded-xl bg-dyvox-brand px-3 sm:px-3.5 py-2 text-xs font-bold text-white hover:bg-violet-600 transition-all duration-200 shadow-sm hover:shadow-dyvox-glow active:scale-[0.98] whitespace-nowrap"
+            className="inline-flex items-center gap-1 rounded-xl bg-dyvox-brand px-2 py-1 text-xs font-bold text-white hover:bg-violet-600 transition-all duration-200 shadow-sm hover:shadow-dyvox-glow active:scale-[0.98] whitespace-nowrap"
           >
             {t(language, "nav_signup")}
-            <ChevronRight className="w-3.5 h-3.5" />
+            <ChevronRight className="w-3 h-3" />
           </Link>
           <button
             type="button"
             onClick={() => setMobileOpen(!mobileOpen)}
-            className="lg:hidden p-2 rounded-xl glass border border-dyvox-border text-dyvox-text hover:border-dyvox-yellow/40 transition-colors"
+            className="xl:hidden p-2 rounded-xl glass border border-dyvox-border text-dyvox-text hover:border-dyvox-yellow/40 transition-colors"
             aria-label={mobileOpen ? t(language, "nav_close") : t(language, "nav_open")}
           >
             {mobileOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
@@ -145,11 +168,11 @@ export function PublicHeader({ language, setLanguage }: { language: Language; se
           <motion.div
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
+            exit={{ opacity: 0, height: "auto" }}
             transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-            className="glass-strong lg:hidden border-x-0 border-b-0 overflow-hidden"
+            className="glass-strong xl:hidden border-x-0 border-b-0 overflow-hidden overflow-y-auto max-h-[calc(100vh-4rem)]"
           >
-            <div className="px-4 py-4 space-y-1">
+            <div className="px-4 py-4 space-y-2">
               <Link
                 href="/"
                 onClick={() => setMobileOpen(false)}
@@ -208,6 +231,19 @@ export function PublicHeader({ language, setLanguage }: { language: Language; se
                   {t(language, "nav_signup")}
                 </Link>
               </div>
+              {canInstall && !isInstalled && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileOpen(false);
+                    install();
+                  }}
+                  className="mt-2 flex-1 text-center py-2.5 rounded-xl bg-dyvox-brand text-xs font-bold text-white hover:bg-violet-600 shadow-dyvox-glow"
+                >
+                  {t(language, "pwa_install")}
+                  <Download className="w-3 h-3 ml-2" />
+                </button>
+              )}
             </div>
           </motion.div>
         )}
