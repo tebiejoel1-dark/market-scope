@@ -1,3 +1,4 @@
+import { load } from "cheerio/slim";
 import { createHash } from "crypto";
 import { lookup } from "dns/promises";
 import { isIP } from "net";
@@ -40,7 +41,7 @@ export interface ScrapeResult {
 const AMOUNT_PATTERN =
   "(?:\\d{1,3}(?:[\\s\\u00A0.,]\\d{3})+(?:[.,]\\d{1,2})?|\\d{1,7}(?:[.,]\\d{1,2})?)";
 const CURRENCY_PATTERN =
-  "(?:€|\\$|£|(?:FCFA|XOF|XAF|CFA|USD|EUR|GBP|CHF|CAD|MAD|TND)\\b)";
+  "(?:€|\\$|£|(?:F[\\s.]*CFA|XOF|XAF|CFA|USD|EUR|GBP|CHF|CAD|MAD|TND)\\b)";
 
 const PRICE_REGEX = new RegExp(
   `(?:(${AMOUNT_PATTERN})\\s*(${CURRENCY_PATTERN})|(${CURRENCY_PATTERN})\\s*(${AMOUNT_PATTERN}))`,
@@ -117,84 +118,28 @@ export function decodeHtmlEntities(input: string): string {
     });
 }
 
-export function cleanHtmlText(html: string): string {
-  const withoutNoise = html
-    .replace(/<script[\s\S]*?<\/script>/gi, " ")
-    .replace(/<style[\s\S]*?<\/style>/gi, " ")
-    .replace(/<noscript[\s\S]*?<\/noscript>/gi, " ")
-    .replace(/<svg[\s\S]*?<\/svg>/gi, " ")
-    .replace(/<template[\s\S]*?<\/template>/gi, " ")
-    .replace(/<!--[\s\S]*?-->/g, " ")
-    // Garder les colonnes d'une même ligne de tableau sur une ligne lisible
-    .replace(/<\/(?:td|th)>/gi, " · ")
-    .replace(/<(?:td|th)[\s>]/gi, " ")
-    // Convertir les balises de bloc et sauts de ligne en "\n"
-    .replace(/<br\s*\/?>/gi, "\n")
-    .replace(
-      /<\/(?:p|div|li|tr|h[1-6]|section|article|header|footer|blockquote|dt|dd)>/gi,
-      "\n"
-    )
-    .replace(
-      /<(?:p|div|li|tr|h[1-6]|section|article|header|footer|blockquote|dt|dd)[\s>]/gi,
-      "\n"
-    )
-    .replace(/<[^>]*>/g, " ");
-
-  const decoded = decodeHtmlEntities(withoutNoise)
-    .replace(/[\u200B-\u200D\uFEFF]/g, "");
-
-  return decoded
+function visibleText($: ReturnType<typeof load>): string {
+  $('[hidden][id^="S:"]').removeAttr("hidden");
+  $("head, title, select, script, style, noscript, svg, template, del, s, .line-through, [hidden]").remove();
+  $("br, p, div, li, tr, h1, h2, h3, h4, h5, h6, section, article, header, footer, blockquote, dt, dd")
+    .before("\n").after("\n");
+  $("td, th").after(" · ");
+  $("span + span").before(" ");
+  return $.root().text()
+    .replace(/[\u200B\uFEFF\x00]/g, "")
     .split("\n")
-    .map((line) =>
-      line
-        .replace(/[ \t\r\f\v\u00A0]+/g, " ")
-        .replace(/^(?:\s*·\s*)+|(?:\s*·\s*)+$/g, "")
-        .replace(/(?:\s*·\s*){2,}/g, " · ")
-        .trim()
-    )
-    .filter((line) => line.length > 0)
-    .join("\n")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
+    .map(line => line.replace(/\s+/g, " ").replace(/(?:\s*·\s*)+$/, "").trim())
+    .filter(Boolean)
+    .join("\n");
 }
 
-function extractTitle(html: string): string | null {
-  const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
-  const raw = titleMatch ? titleMatch[1] : null;
-  if (raw) {
-    const cleaned = decodeHtmlEntities(raw.replace(/<[^>]*>/g, " "))
-      .replace(/\s+/g, " ")
-      .trim();
-    if (cleaned) return cleaned.slice(0, 220);
-  }
-  const ogTitle = extractMetaContent(html, "property", "og:title");
-  return ogTitle ? ogTitle.slice(0, 220) : null;
+export function cleanHtmlText(html: string): string {
+  return visibleText(load(html));
 }
 
-function extractMetaContent(
-  html: string,
-  attrName: "name" | "property",
-  attrValue: string
-): string | null {
-  const regex1 = new RegExp(
-    `<meta[^>]*\\b${attrName}\\s*=\\s*["']${attrValue}["'][^>]*\\bcontent\\s*=\\s*["']([^"']*)["'][^>]*>`,
-    "i"
-  );
-  const regex2 = new RegExp(
-    `<meta[^>]*\\bcontent\\s*=\\s*["']([^"']*)["'][^>]*\\b${attrName}\\s*=\\s*["']${attrValue}["'][^>]*>`,
-    "i"
-  );
-  const match = html.match(regex1) || html.match(regex2);
-  if (!match?.[1]) return null;
-  const cleaned = decodeHtmlEntities(match[1]).replace(/\s+/g, " ").trim();
-  return cleaned || null;
-}
-
-function extractMetaDescription(html: string): string | null {
-  return (
-    extractMetaContent(html, "name", "description") ||
-    extractMetaContent(html, "property", "og:description")
-  );
+function meta($: ReturnType<typeof load>, key: string) {
+  return $(`meta[name="${key}"], meta[property="${key}"]`).first()
+    .attr("content")?.replace(/\s+/g, " ").trim() || null;
 }
 
 interface JsonLdOffer {
@@ -335,15 +280,15 @@ function normalizeValidDate(raw: string): string | null {
   return new Date(ts).toISOString();
 }
 
-function extractPublishedAt(html: string, jsonLdDate: string | null): string | null {
+function extractPublishedAt($: ReturnType<typeof load>, jsonLdDate: string | null): string | null {
   if (jsonLdDate) return jsonLdDate;
 
   const metaCandidates = [
-    extractMetaContent(html, "property", "article:published_time"),
-    extractMetaContent(html, "name", "pubdate"),
-    extractMetaContent(html, "name", "publishdate"),
-    extractMetaContent(html, "name", "date"),
-    extractMetaContent(html, "property", "og:updated_time"),
+    meta($, "article:published_time"),
+    meta($, "pubdate"),
+    meta($, "publishdate"),
+    meta($, "date"),
+    meta($, "og:updated_time"),
   ];
   for (const c of metaCandidates) {
     if (c) {
@@ -352,13 +297,8 @@ function extractPublishedAt(html: string, jsonLdDate: string | null): string | n
     }
   }
 
-  const timeMatch = html.match(/<time[^>]*\bdatetime\s*=\s*["']([^"']+)["'][^>]*>/i);
-  if (timeMatch?.[1]) {
-    const normalized = normalizeValidDate(timeMatch[1]);
-    if (normalized) return normalized;
-  }
-
-  return null;
+  const date = $("time[datetime]").first().attr("datetime");
+  return date ? normalizeValidDate(date) : null;
 }
 
 export function normalizeCurrency(rawCur: string): string {
@@ -366,7 +306,7 @@ export function normalizeCurrency(rawCur: string): string {
   if (upper === "€") return "EUR";
   if (upper === "$") return "USD";
   if (upper === "£") return "GBP";
-  if (upper === "CFA") return "FCFA";
+  if (upper === "CFA" || /^F[\s.]*CFA$/.test(upper)) return "FCFA";
   return upper;
 }
 
@@ -670,6 +610,8 @@ export function isBlockedIp(ip: string): boolean {
   if (cleaned.startsWith("::ffff:")) {
     const mapped = cleaned.slice("::ffff:".length);
     if (isIP(mapped) === 4) return isBlockedIpv4(mapped);
+    const [hi, lo] = mapped.split(":").map(part => parseInt(part, 16));
+    return isBlockedIpv4([hi >> 8, hi & 255, lo >> 8, lo & 255].join("."));
   }
   const version = isIP(cleaned);
   if (version === 4) return isBlockedIpv4(cleaned);
@@ -724,8 +666,7 @@ async function checkDnsSafety(hostname: string): Promise<boolean> {
     }
     return true;
   } catch {
-    // Si la résolution DNS échoue, fetch remontera l'erreur réseau appropriée
-    return true;
+    return false;
   }
 }
 
@@ -825,11 +766,12 @@ async function fetchHtmlWithGuards(startUrl: string): Promise<{
           httpStatus: 0,
           contentType: null,
           html: "",
-          error: "Adresse IP cible interne non autorisée.",
+          error: "Adresse de destination introuvable ou non autorisée.",
         };
       }
 
       const response = await fetch(currentUrl, {
+        cache: "no-store",
         signal: controller.signal,
         redirect: "manual",
         headers: {
@@ -843,6 +785,7 @@ async function fetchHtmlWithGuards(startUrl: string): Promise<{
       });
 
       if (response.status >= 300 && response.status < 400) {
+        await response.body?.cancel();
         const location = response.headers.get("location");
         if (!location) {
           return {
@@ -863,6 +806,7 @@ async function fetchHtmlWithGuards(startUrl: string): Promise<{
         contentType &&
         !/(?:text\/|html|xhtml|xml|json)/i.test(contentType)
       ) {
+        await response.body?.cancel();
         return {
           ok: false,
           finalUrl: currentUrl,
@@ -873,12 +817,21 @@ async function fetchHtmlWithGuards(startUrl: string): Promise<{
         };
       }
 
-      const arrayBuf = await response.arrayBuffer();
-      const rawBytes =
-        arrayBuf.byteLength > MAX_BODY_BYTES
-          ? new Uint8Array(arrayBuf, 0, MAX_BODY_BYTES)
-          : new Uint8Array(arrayBuf);
-      const html = decodeHtmlBuffer(rawBytes, contentType);
+      const reader = response.body?.getReader();
+      const chunks: Uint8Array[] = [];
+      let size = 0;
+      while (reader) {
+        const {done, value} = await reader.read();
+        if (done) break;
+        if (size + value.length > MAX_BODY_BYTES) {
+          await reader.cancel();
+          return { ok: false, finalUrl: currentUrl, httpStatus: response.status, contentType,
+            html: "", error: "Page trop volumineuse pour une collecte fiable (limite de 2,5 Mo)." };
+        }
+        chunks.push(value);
+        size += value.length;
+      }
+      const html = decodeHtmlBuffer(Buffer.concat(chunks), contentType);
 
       return {
         ok: response.ok,
@@ -899,6 +852,85 @@ async function fetchHtmlWithGuards(startUrl: string): Promise<{
     };
   } finally {
     clearTimeout(timeoutId);
+  }
+}
+
+// Les boutiques affichent le tarif remisé à côté du tarif barré.
+// Le JSON-LD peut encore contenir le prix avant remise.
+function chariowOffers($: ReturnType<typeof load>, structured: JsonLdOffer[]): ExtractedOffer[] {
+  const offers: ExtractedOffer[] = [];
+  const productName = structured.find(o => o.name)?.name;
+  const activePrice = (text: string, name: string, promo?: string) => {
+    const p = extractPrices(text)[0];
+    if (!p || !name) return;
+    const currency = p.currency === "FCFA"
+      ? structured.find(o => o.currency === "XOF" || o.currency === "XAF")?.currency ?? p.currency
+      : p.currency;
+    offers.push({
+      name, price: p.raw, priceAmount: p.amount, currency, raw: name + " — " + p.raw,
+      promotionText: promo || null,
+    });
+  };
+  $("s, del, .line-through").remove();
+  if (productName) {
+    const price = $("div, span").filter((_, el) => {
+      const node = $(el);
+      const text = node.text().trim();
+      return !node.children().length && text.length < 45 && text.match(SINGLE_PRICE_REGEX)?.[0] === text;
+    }).first().text();
+    activePrice(price, productName);
+    if (!offers.length) return extractOffers("", structured);
+  } else {
+    const cards = new Map<string, {name: string; price: string; promo: string}>();
+    $("a[href]").each((_, a) => {
+      const href = $(a).attr("href")!;
+      const text = $(a).text().replace(/\s+/g, " ").trim();
+      if (!text || href.endsWith("/checkout")) return;
+      const entry = cards.get(href) ?? { name: "", price: "", promo: "" };
+      if ($(a).find("figure").length) entry.promo = extractPromoText(text) ?? "";
+      else if (text.match(SINGLE_PRICE_REGEX)?.[0] === text) entry.price = text;
+      else if (!entry.name) entry.name = $(a).children().first().text().trim() || text;
+      cards.set(href, entry);
+    });
+    cards.forEach(card => activePrice(card.price, card.name, card.promo));
+  }
+  return offers.slice(0, 20);
+}
+
+function tikTokPage(url: URL, $: ReturnType<typeof load>) {
+  const script = $("#__UNIVERSAL_DATA_FOR_REHYDRATION__").text();
+  try {
+    const data = JSON.parse(script)?.__DEFAULT_SCOPE__;
+    const video = data?.["webapp.video-detail"]?.itemInfo?.itemStruct;
+    const user = data?.["webapp.user-detail"]?.userInfo?.user;
+    const author = video?.author ?? user;
+    if (!author?.uniqueId || author.privateAccount) return null;
+    const path = url.pathname.split("/");
+    if (path[1]?.toLowerCase() !== "@" + author.uniqueId.toLowerCase()) return null;
+    if (path[2] && (!video || String(video.id) !== path[3])) return null;
+    const title = [author.nickname, "@" + author.uniqueId].filter(Boolean).join(" · ");
+    const description = video ? video.desc : user.signature;
+    const date = new Date(Number(video?.createTime) * 1000);
+    return {
+      title, description: typeof description === "string" ? description : null,
+      date: Number.isFinite(date.getTime()) ? normalizeValidDate(date.toISOString()) : null,
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function tikTokEmbed(url: URL) {
+  // Ne transmettre que le chemin public, jamais les paramètres d'un lien partagé.
+  const target = "https://www.tiktok.com" + url.pathname.replace(/\/$/, "");
+  try {
+    const response = await fetchHtmlWithGuards("https://www.tiktok.com/oembed?url=" + encodeURIComponent(target));
+    if (!response.ok) return null;
+    const { title, author_name, provider_name } = JSON.parse(response.html);
+    if (provider_name !== "TikTok" || typeof title !== "string" || !title.trim()) return null;
+    return { title, description: typeof author_name === "string" ? author_name : null, date: null };
+  } catch {
+    return null;
   }
 }
 
@@ -941,24 +973,17 @@ export async function scrapeUrl(url: string): Promise<ScrapeResult> {
       };
     }
 
-    const title = extractTitle(res.html);
-    const metaDescription = extractMetaDescription(res.html);
+    const final = new URL(res.finalUrl);
+    const $ = load(res.html);
+    const tiktok = /(^|\.)tiktok\.com$/i.test(final.hostname);
+    const isShop = /(^|\.)(mychariow\.shop|chariow\.com)$/i.test(final.hostname);
+    let title = ($("title").first().text().trim() || meta($, "og:title"))?.slice(0, 220) || null;
+    let metaDescription = meta($, "description") || meta($, "og:description");
     const jsonLd = extractJsonLdData(res.html);
-    const publishedAt = extractPublishedAt(res.html, jsonLd.publishedAt);
-
-    let cleanedText = cleanHtmlText(res.html);
-    if (cleanedText.length < 60 && (metaDescription || jsonLd.offers.length > 0)) {
-      const supplemental: string[] = [];
-      if (metaDescription) supplemental.push(metaDescription);
-      for (const jo of jsonLd.offers) {
-        if (jo.priceAmount !== null) {
-          supplemental.push(
-            `${jo.name || "Offre"} — ${jo.priceAmount} ${jo.currency ?? ""}`.trim()
-          );
-        }
-      }
-      cleanedText = [cleanedText, ...supplemental].filter(Boolean).join("\n").trim();
-    }
+    let publishedAt = extractPublishedAt($, jsonLd.publishedAt);
+    const shopOffers = isShop ? chariowOffers($, jsonLd.offers) : [];
+    const tikContent = tiktok ? tikTokPage(final, $) : null;
+    let cleanedText = visibleText($);
 
     if (isBotOrCaptchaBlock(res.httpStatus, res.html, cleanedText)) {
       return {
@@ -997,9 +1022,32 @@ export async function scrapeUrl(url: string): Promise<ScrapeResult> {
       };
     }
 
+    let warning: string | null = null;
+    if (tiktok) {
+      const validPath = /^\/@[\w.-]+(?:\/(?:video|photo)\/\d+)?\/?$/.test(final.pathname);
+      const content = tikContent || (validPath ? await tikTokEmbed(final) : null);
+      if (!content) {
+        return {url, finalUrl: res.finalUrl, status: "blocked", title: null, cleanedText: "",
+          prices: [], offers: [], contentHash: "", collectedAt,
+          errorMessage: "TikTok ne fournit pas de contenu public lisible. Vérifiez le lien du profil ou de la vidéo."};
+      }
+      title = content.title.slice(0, 220);
+      metaDescription = content.description;
+      publishedAt = content.date;
+      cleanedText = [content.title, content.description].filter(Boolean).join("\n");
+      if (!tikContent) warning = "Seules les métadonnées publiques de TikTok sont disponibles.";
+    } else {
+      if (cleanedText.length < 60 && metaDescription) {
+        cleanedText = [cleanedText, metaDescription].filter(Boolean).join("\n");
+      }
+      // Les prix structurés doivent participer au calcul des écarts, même sans texte visible.
+      const supplemental = shopOffers.length ? shopOffers.map(o => o.raw) :
+        jsonLd.offers.map(o => [o.name, o.priceAmount, o.currency].filter(v => v != null).join(" "));
+      cleanedText = [cleanedText, ...new Set(supplemental)].filter(Boolean).join("\n").trim();
+    }
     const contentHash = computeHash(cleanedText);
-    const prices = extractPrices(cleanedText);
-    const offers = extractOffers(cleanedText, jsonLd.offers);
+    const prices: ExtractedPrice[] = shopOffers.length ? [] : extractPrices(cleanedText);
+    const offers = shopOffers.length ? shopOffers : extractOffers(cleanedText, jsonLd.offers);
 
     // Enrichir `prices` si le JSON-LD a fourni un prix absent du DOM visible
     for (const o of offers) {
@@ -1022,11 +1070,12 @@ export async function scrapeUrl(url: string): Promise<ScrapeResult> {
       }
     }
 
-    const isSparse = cleanedText.length < 40;
+    const isSparse = Boolean(warning) || (!tikContent && cleanedText.length < 40 && !offers.length);
+    const empty = !cleanedText && !offers.length;
     return {
       url,
       finalUrl: res.finalUrl,
-      status: isSparse ? "partial" : "ok",
+      status: empty ? "error" : isSparse ? "partial" : "ok",
       title,
       metaDescription,
       publishedAt,
@@ -1035,7 +1084,7 @@ export async function scrapeUrl(url: string): Promise<ScrapeResult> {
       prices,
       offers,
       errorMessage: isSparse
-        ? "Contenu HTML minimal ou rendu exclusivement côté client (JavaScript requis)."
+        ? warning || "Le site fournit peu ou pas de contenu public lisible sans JavaScript."
         : null,
       collectedAt,
     };
@@ -1043,7 +1092,7 @@ export async function scrapeUrl(url: string): Promise<ScrapeResult> {
     const isTimeout = err?.name === "AbortError";
     return {
       url,
-      status: isTimeout ? "blocked" : "error",
+      status: "error",
       title: null,
       metaDescription: null,
       publishedAt: null,
@@ -1053,7 +1102,7 @@ export async function scrapeUrl(url: string): Promise<ScrapeResult> {
       offers: [],
       errorMessage: isTimeout
         ? "Délai d'attente dépassé (15 s) lors de la collecte."
-        : err?.message || "Échec de la collecte.",
+        : "La page n’a pas pu être lue. Vérifiez son adresse et sa disponibilité.",
       collectedAt,
     };
   }

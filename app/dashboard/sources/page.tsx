@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useEffect, useCallback } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -44,6 +45,15 @@ type CompetitorLight = {
   id: string;
   name: string;
 };
+
+function sourcePlatform(raw: string) {
+  try {
+    const host = new URL(raw).hostname;
+    if (/(^|\.)tiktok\.com$/i.test(host)) return "TikTok";
+    if (/(^|\.)(chariow\.com|mychariow\.shop)$/i.test(host)) return "Chariow";
+  } catch { /* Adresse en cours de saisie */ }
+  return "Site web";
+}
 
 const PAGE_TYPE_LABELS: Record<string, string> = {
   accueil: "Accueil",
@@ -213,7 +223,10 @@ export default function SourcesPage() {
       .eq("workspace_id", workspaceId)
       .maybeSingle();
     const url = src?.url;
-    if (!url) return;
+    if (!url) {
+      setErrorMessage("Cette source est introuvable. Actualisez la liste.");
+      return;
+    }
 
     setErrorMessage("");
     setStatusMessage("");
@@ -231,9 +244,11 @@ export default function SourcesPage() {
       } else {
         setLastScanResults(scanItems);
         const first = scanItems[0];
-        if (first && (first.status === "error" || first.status === "blocked")) {
+        if (first?.status === "partial") {
+          setStatusMessage("Collecte partielle. Consultez les détails de la source ci-dessous.");
+        } else if (!first || first.status !== "ok") {
           setErrorMessage(
-            first.error || "La page n'a pas pu être collectée."
+            first?.error || json.message || "La page n’a pas pu être collectée."
           );
         } else {
           const totalPrices = scanItems.reduce(
@@ -352,13 +367,13 @@ export default function SourcesPage() {
     <div className="space-y-6 animate-fade-in">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-dyvox-cyan/10 border border-dyvox-cyan/25 flex items-center justify-center text-dyvox-cyan">
+          <div className="w-9 h-9 shrink-0 rounded-xl bg-dyvox-cyan/10 border border-dyvox-cyan/25 flex items-center justify-center text-dyvox-cyan">
             <Globe className="w-4 h-4" />
           </div>
           <div>
             <h1 className="text-2xl font-bold text-dyvox-text tracking-tight">Sources surveillées</h1>
             <p className="text-sm text-dyvox-muted">
-              Suivez, scannez et consultez l&apos;historique des captures de vos concurrents.
+              Suivez vos pages web, les publications TikTok et les boutiques Chariow.
             </p>
           </div>
         </div>
@@ -367,13 +382,13 @@ export default function SourcesPage() {
             <Button
               variant="outline"
               onClick={handleScanAll}
-              disabled={scanningAll}
+              disabled={scanningAll || scanning.size > 0}
               icon={<RefreshCw className={`w-4 h-4 ${scanningAll ? "animate-spin" : ""}`} />}
             >
               {scanningAll ? "Scan en cours…" : "Tout scanner"}
             </Button>
           )}
-          <Button onClick={() => setOpenForm(true)} icon={<Plus className="w-4 h-4" />}>
+          <Button onClick={() => { setErrorMessage(""); setOpenForm(true); }} icon={<Plus className="w-4 h-4" />}>
             Ajouter une source
           </Button>
         </div>
@@ -415,7 +430,7 @@ export default function SourcesPage() {
             {lastScanResults.map((res) => (
               <div
                 key={res.source_id}
-                className="rounded-xl border border-dyvox-border bg-dyvox-dark/45 p-3.5 space-y-2 text-xs"
+                className="min-w-0 rounded-xl border border-dyvox-border bg-dyvox-dark/45 p-3.5 space-y-2 text-xs [overflow-wrap:anywhere]"
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-semibold text-dyvox-text truncate">
@@ -431,11 +446,11 @@ export default function SourcesPage() {
                         : STATUS_COLORS.error
                     }
                   >
-                    {res.status}
+                    {res.status === "ok" ? "Collectée" : res.status === "partial" ? "Partielle" : res.status === "blocked" ? "Bloquée" : "Erreur"}
                   </Badge>
                 </div>
                 {res.error ? (
-                  <p className="text-red-600 dark:text-red-400">{res.error}</p>
+                  <p className={res.status === "partial" ? "text-dyvox-warning" : "text-dyvox-danger"}>{res.error}</p>
                 ) : (
                   <div className="space-y-1.5 text-dyvox-muted">
                     <p>
@@ -447,7 +462,7 @@ export default function SourcesPage() {
                         {res.offers.slice(0, 4).map((o, idx) => (
                           <span
                             key={idx}
-                            className="inline-flex items-center gap-1 rounded-md border border-dyvox-border bg-dyvox-darker px-2 py-0.5 text-[11px] text-dyvox-text"
+                            className="inline-flex flex-wrap items-center gap-1 rounded-md border border-dyvox-border bg-dyvox-darker px-2 py-1 text-xs text-dyvox-text"
                           >
                             <span className="font-semibold">{o.name || "Offre"}</span>
                             {o.price && (
@@ -472,33 +487,33 @@ export default function SourcesPage() {
 
       {!workspaceId && (
         <Card className="p-8 text-center">
-          <CardTitle className="text-dyvox-text">Aucun workspace</CardTitle>
+          <CardTitle className="text-dyvox-text">Aucun espace de veille</CardTitle>
           <CardDescription className="mt-1">Veuillez vous connecter ou créer un compte.</CardDescription>
         </Card>
       )}
 
       {workspaceId && (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Card className="p-5">
+          <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
+            <Card className="p-4 sm:p-5">
               <p className="font-mono text-[11px] uppercase tracking-wider text-dyvox-muted">Sources actives</p>
               <p className="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums">
                 {sources.filter((s) => s.status === "active").length}
               </p>
             </Card>
-            <Card className="p-5">
+            <Card className="p-4 sm:p-5">
               <p className="font-mono text-[11px] uppercase tracking-wider text-dyvox-muted">En erreur / bloquées</p>
               <p className="text-2xl font-bold text-red-600 dark:text-red-400 mt-1 tabular-nums">
                 {sources.filter((s) => s.status === "error" || s.status === "blocked").length}
               </p>
             </Card>
-            <Card className="p-5">
+            <Card className="p-4 sm:p-5">
               <p className="font-mono text-[11px] uppercase tracking-wider text-dyvox-muted">En attente / pause</p>
               <p className="text-2xl font-bold text-dyvox-yellow mt-1 tabular-nums">
                 {sources.filter((s) => s.status === "pending" || s.status === "paused").length}
               </p>
             </Card>
-            <Card className="p-5">
+            <Card className="p-4 sm:p-5">
               <p className="font-mono text-[11px] uppercase tracking-wider text-dyvox-muted">Total</p>
               <p className="text-2xl font-bold text-dyvox-text mt-1 tabular-nums">{sources.length}</p>
             </Card>
@@ -513,12 +528,12 @@ export default function SourcesPage() {
             </CardHeader>
             <CardContent className="p-0">
               {sources.length === 0 ? (
-                <div className="p-12 text-center">
-                  <p className="text-sm text-dyvox-muted">Aucune source configurée pour ce workspace.</p>
+                <div className="p-8 text-center">
+                  <p className="text-sm text-dyvox-muted">Aucune source configurée pour cet espace.</p>
                 </div>
               ) : (
                 <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
+                  <table className="w-full text-sm max-sm:[&_th]:px-3 max-sm:[&_td]:px-3">
                     <thead>
                       <tr className="border-b border-dyvox-border bg-dyvox-dark/40">
                         <th className="px-6 py-3 text-left font-mono text-[11px] font-semibold uppercase tracking-wider text-dyvox-muted">Concurrent</th>
@@ -537,9 +552,10 @@ export default function SourcesPage() {
                           <tr key={s.id} className="hover:bg-dyvox-panelHover/60 transition-colors">
                             <td className="px-6 py-4 font-semibold text-dyvox-text whitespace-nowrap">{comp?.name ?? "—"}</td>
                             <td className="px-6 py-4 max-w-[260px]">
-                              <div className="text-dyvox-muted font-mono text-xs truncate">{s.url}</div>
+                              <div className="text-sm font-semibold">{sourcePlatform(s.url)}</div>
+                              <div className="text-dyvox-muted text-xs truncate" title={s.url}>{s.url}</div>
                               {s.last_status_message && (
-                                <p className="mt-1 inline-flex items-center gap-1 text-[11px] text-red-600 dark:text-red-400">
+                                <p className="mt-1 inline-flex items-center gap-1 text-[11px] text-dyvox-warning">
                                   <AlertCircle className="w-3 h-3 flex-shrink-0" />
                                   <span className="truncate max-w-[240px]">{s.last_status_message}</span>
                                 </p>
@@ -562,7 +578,7 @@ export default function SourcesPage() {
                                   variant="outline"
                                   size="sm"
                                   className="p-2"
-                                  disabled={isScanning}
+                                  disabled={scanningAll || isScanning}
                                   onClick={() => handleScanSourceById(s.id)}
                                   title="Scanner maintenant"
                                 >
@@ -714,14 +730,16 @@ export default function SourcesPage() {
                   role="dialog"
                   aria-modal="true"
                   aria-label="Ajouter une source"
-                  className="glass-strong glass-spotlight rounded-2xl p-6 max-w-md w-full"
+                  className="glass-strong glass-spotlight rounded-2xl p-6 max-w-md w-full max-h-[92dvh] overflow-y-auto"
                   onClick={(e) => e.stopPropagation()}
                 >
                 <h2 className="text-xl font-bold text-dyvox-text mb-5">Ajouter une source</h2>
+                {competitors.length === 0 && <Link href="/dashboard/competitors" className="block mb-4 text-sm font-bold text-dyvox-yellow">Ajoutez d’abord un concurrent →</Link>}
+                {errorMessage && <p role="alert" className="mb-4 text-sm text-dyvox-danger">{errorMessage}</p>}
                 <form onSubmit={handleAddSource} className="space-y-4">
                   <div className="space-y-1.5">
-                    <label className="block text-xs font-semibold uppercase tracking-wider text-dyvox-text">Concurrent</label>
-                    <select name="competitor_id" value={form.competitor_id} onChange={(e) => setForm((prev) => ({ ...prev, competitor_id: e.target.value }))} className="w-full h-10 rounded-xl border border-dyvox-border bg-dyvox-dark px-3 text-sm text-dyvox-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dyvox-yellow/60" required>
+                    <label htmlFor="source-competitor_id" className="block text-xs font-semibold uppercase tracking-wider text-dyvox-text">Concurrent</label>
+                    <select id="source-competitor_id" name="competitor_id" value={form.competitor_id} onChange={(e) => setForm((prev) => ({ ...prev, competitor_id: e.target.value }))} className="w-full h-10 rounded-xl border border-dyvox-border bg-dyvox-dark px-3 text-sm text-dyvox-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dyvox-yellow/60" required>
                       <option value="">Sélectionner un concurrent</option>
                       {competitors.map((c) => (
                         <option key={c.id} value={c.id}>{c.name}</option>
@@ -729,12 +747,13 @@ export default function SourcesPage() {
                     </select>
                   </div>
                   <div className="space-y-1.5">
-                    <label className="block text-xs font-semibold uppercase tracking-wider text-dyvox-text">URL de la page</label>
-                    <Input name="url" type="url" value={form.url} onChange={(e) => setForm((prev) => ({ ...prev, url: e.target.value }))} placeholder="https://exemple.com/page" required />
+                    <label htmlFor="source-url" className="block text-xs font-semibold uppercase tracking-wider text-dyvox-text">Lien public · {sourcePlatform(form.url)}</label>
+                    <Input id="source-url" name="url" type="url" value={form.url} onChange={(e) => setForm((prev) => ({ ...prev, url: e.target.value }))} placeholder="https://…" required />
+                    <p className="text-xs text-dyvox-muted leading-relaxed">Site web, boutique ou produit Chariow, profil ou vidéo TikTok. Certains sites limitent les informations visibles.</p>
                   </div>
                   <div className="space-y-1.5">
-                    <label className="block text-xs font-semibold uppercase tracking-wider text-dyvox-text">Type de page</label>
-                    <select name="page_type" value={form.page_type} onChange={(e) => setForm((prev) => ({ ...prev, page_type: e.target.value }))} className="w-full h-10 rounded-xl border border-dyvox-border bg-dyvox-dark px-3 text-sm text-dyvox-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dyvox-yellow/60">
+                    <label htmlFor="source-page_type" className="block text-xs font-semibold uppercase tracking-wider text-dyvox-text">Type de page</label>
+                    <select id="source-page_type" name="page_type" value={form.page_type} onChange={(e) => setForm((prev) => ({ ...prev, page_type: e.target.value }))} className="w-full h-10 rounded-xl border border-dyvox-border bg-dyvox-dark px-3 text-sm text-dyvox-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dyvox-yellow/60">
                       <option value="accueil">Accueil</option>
                       <option value="produits">Produits</option>
                       <option value="tarifs">Tarifs</option>

@@ -9,14 +9,14 @@ import {
   Users,
   Building2,
   Globe,
-  AlertTriangle,
+  Bell,
   FileText,
   LogOut,
   Clock,
   DollarSign,
   Brain,
   MessageCircle,
-  ShieldCheck,
+  Settings2,
   BarChart3,
   Newspaper,
   Menu,
@@ -53,9 +53,9 @@ const navigationGroups = [
     items: [
       { name: "Analyses", href: "/dashboard/analyses", icon: Brain },
       { name: "Assistant", href: "/dashboard/assistant", icon: MessageCircle },
-      { name: "Alertes", href: "/dashboard/alerts", icon: AlertTriangle },
+      { name: "Alertes", href: "/dashboard/alerts", icon: Bell },
       { name: "Rapports", href: "/dashboard/reports", icon: FileText },
-      { name: "Paramètres", href: "/dashboard/settings", icon: ShieldCheck },
+      { name: "Paramètres", href: "/dashboard/settings", icon: Settings2 },
     ],
   },
 ];
@@ -120,8 +120,8 @@ export function Sidebar() {
         onMouseEnter={asideHandlers.onMouseEnter}
         onMouseLeave={asideHandlers.onMouseLeave}
         className={cn(
-          "glass-strong glass-spotlight fixed inset-y-0 left-0 z-40 w-[256px] rounded-none border-y-0 border-l-0 text-dyvox-text flex flex-col transform transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
-          isMobileMenuOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
+          "bg-dyvox-panel glass-spotlight fixed inset-y-0 left-0 z-40 w-[256px] rounded-none border-r border-dyvox-border text-dyvox-text flex flex-col transform transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
+          isMobileMenuOpen ? "translate-x-0" : "invisible lg:visible -translate-x-full lg:translate-x-0"
         )}
       >
         <div className="relative z-[3] flex items-center justify-between px-4 h-16 border-b border-dyvox-border">
@@ -129,11 +129,10 @@ export function Sidebar() {
             <BrandLogo size="sm" />
           </Link>
           <div className="flex items-center gap-1.5 lg:hidden">
-            <ThemeToggle />
             <button
               type="button"
               onClick={() => setIsMobileMenuOpen(false)}
-              className="p-2 rounded-xl glass border border-dyvox-border text-dyvox-muted hover:text-dyvox-text transition-colors"
+              className="p-2 rounded-xl bg-dyvox-panel border border-dyvox-border text-dyvox-muted hover:text-dyvox-text transition-colors"
               aria-label="Fermer le menu"
             >
               <X className="w-4 h-4" />
@@ -157,6 +156,7 @@ export function Sidebar() {
                   <Link
                     key={item.name}
                     href={item.href}
+                    aria-current={isActive ? "page" : undefined}
                     onClick={() => setIsMobileMenuOpen(false)}
                     className={cn(
                       "relative group flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dyvox-yellow/60",
@@ -169,7 +169,7 @@ export function Sidebar() {
                       <motion.span
                         layoutId="sidebar-active-pill"
                         transition={{ type: "spring", stiffness: 380, damping: 32 }}
-                        className="absolute inset-0 rounded-xl bg-dyvox-yellow/12 border border-dyvox-yellow/30 shadow-sm -z-10"
+                        className="absolute inset-0 rounded-xl bg-dyvox-yellow/10 -z-10"
                       />
                     )}
                     <Icon
@@ -222,7 +222,7 @@ export function Header({
       onMouseMove={handlers.onMouseMove}
       onMouseEnter={handlers.onMouseEnter}
       onMouseLeave={handlers.onMouseLeave}
-      className="glass-strong glass-spotlight sticky top-0 z-30 flex h-16 items-center justify-between gap-2 sm:gap-4 border-x-0 border-t-0 rounded-none px-3 sm:px-6 lg:px-8 transition-all duration-300"
+      className="bg-dyvox-dark/90 backdrop-blur-xl sticky top-0 z-30 flex h-16 items-center justify-between gap-2 sm:gap-4 border-x-0 border-t-0 rounded-none px-3 sm:px-6 lg:px-8 transition-all duration-300"
     >
       <div className="relative z-[3] flex items-center gap-3 min-w-0 pl-12 lg:pl-0">
         <div className="min-w-0">
@@ -230,7 +230,7 @@ export function Header({
             {workspaceName || "Mon espace"}
           </p>
           <p className="hidden sm:block text-xs text-dyvox-muted truncate">
-            Espace de veille active
+            Espace de veille
           </p>
         </div>
       </div>
@@ -240,7 +240,7 @@ export function Header({
           <button
             type="button"
             onClick={onOpenSearch}
-            className="inline-flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-xl glass border border-dyvox-border text-xs font-medium text-dyvox-muted hover:text-dyvox-text hover:border-dyvox-yellow/40 active:scale-[0.97] transition-all"
+            className="inline-flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-xl bg-dyvox-panel border border-dyvox-border text-xs font-medium text-dyvox-muted hover:text-dyvox-text hover:border-dyvox-yellow/40 active:scale-[0.97] transition-all"
             title="Recherche globale (⌘K)"
             aria-label="Ouvrir la recherche globale"
           >
@@ -256,7 +256,7 @@ export function Header({
           <button
             type="button"
             onClick={onOpenGuide}
-            className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl glass border border-dyvox-border text-xs font-medium text-dyvox-muted hover:text-dyvox-text hover:border-dyvox-yellow/40 active:scale-[0.97] transition-all"
+            className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-dyvox-panel border border-dyvox-border text-xs font-medium text-dyvox-muted hover:text-dyvox-text hover:border-dyvox-yellow/40 active:scale-[0.97] transition-all"
             title="Guide d'utilisation"
             aria-label="Ouvrir le guide d'utilisation"
           >
@@ -267,19 +267,16 @@ export function Header({
 
         <Link
           href="/actualites"
-          className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl glass border border-dyvox-border text-xs font-medium text-dyvox-muted hover:text-dyvox-text hover:border-dyvox-yellow/40 transition-all"
+          className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-dyvox-panel border border-dyvox-border text-xs font-medium text-dyvox-muted hover:text-dyvox-text hover:border-dyvox-yellow/40 transition-all"
         >
           <Newspaper className="w-3.5 h-3.5 text-dyvox-yellow" />
           <span>Actualités marché</span>
         </Link>
 
-        <div className="hidden xl:flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-dyvox-success/30 bg-dyvox-success/10">
-          <span className="w-1.5 h-1.5 rounded-full bg-dyvox-success animate-pulse" />
-          <span className="font-mono text-[11px] font-medium text-dyvox-success">Actif</span>
-        </div>
-
-        <ThemeToggle showLabel className="hidden sm:inline-flex" />
-        <ThemeToggle className="sm:hidden" />
+        <Link href="/dashboard/alerts" aria-label="Alertes" className="rounded-lg p-2 text-dyvox-muted hover:text-dyvox-text">
+          <Bell size={17} />
+        </Link>
+        <ThemeToggle />
       </div>
     </header>
   );

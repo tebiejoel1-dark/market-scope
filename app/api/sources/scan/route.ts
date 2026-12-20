@@ -107,7 +107,11 @@ export async function POST(req: Request) {
       const batch = sources.slice(i, i + BATCH_SIZE);
       const batchResults = await Promise.all(
         batch.map((source) =>
-          processMonitoredSourceScan(supabase, workspaceId, source)
+          processMonitoredSourceScan(supabase, workspaceId, source).catch(() => ({
+            source_id: source.id, url: source.url, status: "error", title: null,
+            prices_found: 0, offers_found: 0, prices: [], offers: [], published_at: null,
+            change_created: false, error: "Collecte interrompue. Vérifiez l’historique de cette source.",
+          }))
         )
       );
       results.push(...batchResults);

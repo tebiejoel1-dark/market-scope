@@ -365,22 +365,26 @@ export async function processMonitoredSourceScan(
       ? "blocked"
       : "error";
 
-  await supabase
+  const { error: statusError } = await supabase
     .from("monitored_sources")
     .update({
       status: nextSourceStatus,
       last_status_message: scrape.errorMessage ?? null,
       last_checked_at: scrape.collectedAt,
     })
+    .eq("workspace_id", workspaceId)
     .eq("id", source.id);
 
   // Lire le dernier snapshot valide/précédent avant d'insérer le nouveau
-  const { data: prevSnapshots } = await supabase
+  const { data: prevSnapshots, error: historyError } = await supabase
     .from("source_snapshots")
     .select("content_hash, extracted_content, collection_status")
     .eq("monitored_source_id", source.id)
+    .eq("workspace_id", workspaceId)
+    .in("collection_status", ["ok", "partial"])
     .order("collected_at", { ascending: false })
     .limit(1);
+  if (statusError || historyError) throw new Error("Suivi de la source indisponible.");
   const previousSnapshot = prevSnapshots?.[0] ?? null;
 
   const { error: snapError } = await supabase
@@ -400,7 +404,7 @@ export async function processMonitoredSourceScan(
     return {
       source_id: source.id,
       url: source.url,
-      status: scrape.status,
+      status: "error",
       title: scrape.title,
       prices_found: scrape.prices.length,
       offers_found: scrape.offers.length,
@@ -489,7 +493,8 @@ export async function processMonitoredSourceScan(
             .select()
             .single();
 
-      if (!evtError && changeEvent) {
+      if (evtError) throw new Error("Enregistrement du changement impossible.");
+      if (changeEvent) {
         changeCreated = true;
 
         const analysis = buildAiAnalysis(

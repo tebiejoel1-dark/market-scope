@@ -29,8 +29,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    const stored = localStorage.getItem("marketscope-theme") as Theme | null;
-    const initial: Theme = stored === "light" || stored === "dark" ? stored : "dark";
+    const initial = document.documentElement.classList.contains("dark") ? "dark" : "light";
     setThemeState(initial);
     applyThemeClass(initial);
     setMounted(true);

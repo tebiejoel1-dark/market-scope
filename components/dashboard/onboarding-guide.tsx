@@ -496,7 +496,7 @@ export function OnboardingChecklistCard({
       onMouseMove={handlers.onMouseMove}
       onMouseEnter={handlers.onMouseEnter}
       onMouseLeave={handlers.onMouseLeave}
-      className="glass-strong glass-spotlight rounded-2xl p-4 sm:p-5 mb-5 no-print"
+      className="glass-strong glass-spotlight rounded-2xl p-4 sm:p-5 my-5 no-print"
     >
       <div className="relative z-[3] space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -545,13 +545,13 @@ export function OnboardingChecklistCard({
         <div className="h-1.5 w-full rounded-full bg-dyvox-border overflow-hidden">
           <motion.div
             initial={{ scaleX: 0 }}
-            animate={{ scaleX: Math.max(0.06, pct / 100) }}
+            animate={{ scaleX: pct / 100 }}
             transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
             className="h-full w-full origin-left rounded-full bg-dyvox-brand"
           />
         </div>
 
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-5">
           {steps.map((step) => {
             const Icon = step.icon;
             return (
@@ -570,7 +570,7 @@ export function OnboardingChecklistCard({
                 ) : (
                   <Circle className="w-4 h-4 text-dyvox-muted group-hover:text-dyvox-yellow flex-shrink-0 transition-colors" />
                 )}
-                <span className="font-medium leading-snug truncate flex-1">{step.label}</span>
+                <span className="font-medium leading-snug flex-1">{step.label}</span>
                 <Icon className="w-3.5 h-3.5 opacity-60 flex-shrink-0" />
               </Link>
             );

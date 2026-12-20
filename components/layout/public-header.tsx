@@ -4,10 +4,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowUpRight, ChevronRight, Download, Menu, X, Globe } from "lucide-react";
+import { ArrowUpRight, ArrowRight, Download, Menu, X, Globe } from "lucide-react";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { BrandLogo } from "@/components/ui/brand-logo";
-import { useGlassHover } from "@/hooks/use-glass-hover";
 import { usePWAInstall } from "@/hooks/use-pwa-install";
 import { STUDIO_EXTERNAL_URL } from "@/lib/config";
 import { cn } from "@/lib/utils";
@@ -36,8 +35,15 @@ export function PublicHeader({
 }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const { ref, handlers } = useGlassHover<HTMLElement>(true);
+
   const { canInstall, install, isInstalled, isIOS, iosInstructionsShown } = usePWAInstall();
+
+  useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    const close = () => setMobileOpen(false);
+    desktop.addEventListener("change", close);
+    return () => desktop.removeEventListener("change", close);
+  }, []);
 
   useEffect(() => {
     if (!mobileOpen) return;
@@ -51,44 +57,23 @@ export function PublicHeader({
   const navLabel = (key: string) => t(language, key);
 
   return (
-    <header
-      ref={ref}
-      onMouseMove={handlers.onMouseMove}
-      onMouseEnter={handlers.onMouseEnter}
-      onMouseLeave={handlers.onMouseLeave}
-      className="glass-strong glass-spotlight sticky top-0 z-30 border-x-0 border-t-0 rounded-none transition-all duration-300"
-    >
-      <div className="relative z-[3] max-w-7xl mx-auto px-3 sm:px-5 h-16 flex items-center justify-between gap-2 overflow-hidden">
+    <header className="sticky top-0 z-30 border-b border-dyvox-border/70 bg-dyvox-dark/90 backdrop-blur-xl">
+      <div className="max-w-[1380px] mx-auto px-4 sm:px-8 xl:px-14 h-16 sm:h-[76px] flex items-center justify-between gap-3">
         <Link
           href="/"
-          className="focus:outline-none shrink-0 transition-transform duration-200 hover:scale-[1.01]"
+          className="inline-flex shrink-0 transition-transform duration-200 hover:scale-[1.01]"
           onClick={() => setMobileOpen(false)}
         >
           <BrandLogo size="sm" compactMobile />
         </Link>
 
-        {/* Navigation centrale : desktop xl+ uniquement */}
+        {/* Navigation centrale : grand écran */}
         <nav
           aria-label="Navigation principale"
-          className="hidden xl:flex items-center gap-0.5 text-xs font-medium"
+          className="hidden lg:flex items-center gap-1 text-[13px] font-semibold"
         >
-          {PUBLIC_NAV_LINKS.map((item) => {
+          {PUBLIC_NAV_LINKS.filter(item => ["/produits", "/fonctionnalites", "/tarifs", "/actualites"].includes(item.href)).map((item) => {
             const active = !item.external && pathname === item.href;
-
-            if (item.external) {
-              return (
-                <a
-                  key={item.labelKey}
-                  href={item.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-dyvox-muted hover:text-dyvox-text hover:bg-dyvox-panelHover/60 transition-all duration-200 whitespace-nowrap"
-                >
-                  <span>{navLabel(item.labelKey)}</span>
-                  <ArrowUpRight className="w-3 h-3 opacity-75" />
-                </a>
-              );
-            }
 
             return (
               <Link
@@ -114,26 +99,16 @@ export function PublicHeader({
           })}
         </nav>
 
-        {/* Actions à droite : sur mobile (<768px), uniquement thème + burger pour éviter tout débordement */}
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          {canInstall && !isInstalled && (
-            <button
-              type="button"
-              onClick={install}
-              className="hidden md:inline-flex items-center gap-1.5 rounded-xl border border-dyvox-yellow/35 bg-dyvox-yellow/12 px-2.5 py-1.5 text-xs font-semibold text-dyvox-yellow hover:bg-dyvox-brand hover:text-white hover:border-transparent transition-all duration-200 active:scale-[0.98] whitespace-nowrap"
-              aria-label={isIOS ? t(language, "pwa_install_ios") : t(language, "pwa_install")}
-            >
-              <Download className="w-3.5 h-3.5" />
-              <span>{isIOS ? t(language, "pwa_install_ios") : t(language, "pwa_install")}</span>
-            </button>
-          )}
-
-          <ThemeToggle />
-
+        {/* Les commandes secondaires restent accessibles dans le menu compact. */}
+        <div className="flex items-center gap-2 shrink-0">
+          {canInstall && !isInstalled && <button type="button" onClick={install} className="hidden lg:block p-1 text-dyvox-muted" title={t(language, "pwa_install")}>
+            <Download size={16} />
+          </button>}
+          <ThemeToggle className="!bg-transparent !border-transparent" />
           <button
             type="button"
             onClick={() => setLanguage(language === "fr" ? "en" : "fr")}
-            className="hidden md:inline-flex items-center gap-1 rounded-xl border border-dyvox-border bg-dyvox-panel px-2.5 py-2 text-xs font-semibold text-dyvox-text hover:border-dyvox-yellow/40 transition-colors"
+            className="hidden lg:inline-flex items-center gap-1.5 py-2 pr-3 text-xs font-semibold text-dyvox-muted hover:text-dyvox-text"
             aria-label={t(language, "nav_lang")}
           >
             <Globe className="w-3.5 h-3.5 text-dyvox-yellow" />
@@ -142,23 +117,23 @@ export function PublicHeader({
 
           <Link
             href="/auth/login"
-            className="hidden md:inline-flex items-center px-2.5 py-1.5 text-xs font-medium text-dyvox-muted hover:text-dyvox-text transition-colors whitespace-nowrap"
+            className="hidden sm:inline-flex items-center px-3 py-2 text-[13px] font-semibold text-dyvox-text hover:text-dyvox-text transition-colors whitespace-nowrap"
           >
             {t(language, "nav_login")}
           </Link>
 
           <Link
             href="/auth/signup"
-            className="hidden md:inline-flex items-center gap-1 rounded-xl bg-dyvox-brand px-3.5 py-2 text-xs font-bold text-white hover:bg-violet-600 transition-all duration-200 shadow-sm hover:shadow-dyvox-glow active:scale-[0.98] whitespace-nowrap"
+            className="hidden sm:inline-flex items-center gap-2 rounded-xl bg-dyvox-brand px-4 py-3 text-[13px] font-bold text-white hover:bg-violet-600 transition-all duration-200 shadow-sm hover:shadow-dyvox-glow active:scale-[0.98] whitespace-nowrap"
           >
             {t(language, "nav_signup")}
-            <ChevronRight className="w-3.5 h-3.5" />
+            <ArrowRight className="w-3.5 h-3.5" />
           </Link>
 
           <button
             type="button"
             onClick={() => setMobileOpen(!mobileOpen)}
-            className="xl:hidden p-2 rounded-xl glass border border-dyvox-border text-dyvox-text hover:border-dyvox-yellow/40 transition-colors shrink-0"
+            className="lg:hidden p-2 rounded-xl text-dyvox-text hover:border-dyvox-yellow/40 transition-colors shrink-0"
             aria-expanded={mobileOpen}
             aria-label={mobileOpen ? t(language, "nav_close") : t(language, "nav_open")}
           >
@@ -167,6 +142,7 @@ export function PublicHeader({
         </div>
       </div>
 
+      {mobileOpen && <div aria-hidden className="fixed left-0 top-full h-screen w-screen bg-black/30 lg:hidden" onClick={() => setMobileOpen(false)} />}
       {/* Menu déroulant mobile & tablette : tous les liens + Langue + Connexion + Créer un espace + PWA */}
       <AnimatePresence>
         {mobileOpen && (
@@ -175,7 +151,7 @@ export function PublicHeader({
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
             transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-            className="glass-strong xl:hidden border-x-0 border-b border-dyvox-border overflow-hidden overflow-y-auto max-h-[calc(100dvh-4rem)]"
+            className="absolute top-full right-0 w-full max-w-md bg-dyvox-panel shadow-xl lg:hidden border border-dyvox-border overflow-y-auto max-h-[calc(100dvh-5rem)] sm:rounded-b-2xl"
           >
             <div className="px-4 py-4 space-y-2">
               <Link
@@ -251,7 +227,7 @@ export function PublicHeader({
               </div>
 
               {/* Actions compte bien lisibles et cliquables */}
-              <div className="pt-2 border-t border-dyvox-border grid grid-cols-1 min-[380px]:grid-cols-2 gap-2.5">
+              <div className="sm:hidden pt-2 border-t border-dyvox-border grid grid-cols-1 min-[380px]:grid-cols-2 gap-2.5">
                 <Link
                   href="/auth/login"
                   onClick={() => setMobileOpen(false)}
@@ -265,7 +241,7 @@ export function PublicHeader({
                   className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-dyvox-brand text-sm font-bold text-white hover:bg-violet-600 transition-colors shadow-dyvox-glow"
                 >
                   <span>{t(language, "nav_signup")}</span>
-                  <ChevronRight className="w-4 h-4" />
+                  <ArrowRight className="w-4 h-4" />
                 </Link>
               </div>
 

@@ -55,7 +55,7 @@ export default function EntreprisePage() {
             {T("about_title")}
           </span>
           <h1 className="mt-4 text-3xl sm:text-5xl font-extrabold tracking-tight text-dyvox-text">
-            Transformer la veille en{" "}
+            {T("about_h1")}{" "}
             <span className="text-dyvox-yellow">{T("about_highlight")}</span>
           </h1>
           <p className="mt-5 text-base sm:text-lg text-dyvox-muted max-w-2xl mx-auto leading-relaxed">

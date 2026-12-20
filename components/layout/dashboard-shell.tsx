@@ -252,16 +252,9 @@ export function DashboardShell({
             onOpenGuide={() => setGuideOpen(true)}
           />
 
-          {/* Dock flottant compact et centré Liquid Glass (Accueil / Analytique / Compte) */}
-          <div className="px-3 sm:px-6 lg:px-8 pt-3 flex flex-col sm:flex-row items-center justify-center gap-2 max-w-[1440px] w-full mx-auto no-print">
-            <LiquidGlassTabBar
-              labels={["Accueil", "Analytique", "Compte"]}
-              defaultIndex={activeTab}
-              activeIndex={activeTab}
-              onChange={handleTabChange}
-            />
+          <div className="no-print">
             {canInstall && !isInstalled && (
-              <div className="flex flex-col items-center">
+              <div className="flex flex-col items-center mt-3">
                 <button
                   type="button"
                   onClick={install}
@@ -285,6 +278,14 @@ export function DashboardShell({
           <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1440px] w-full mx-auto print-full-width">
             {children}
           </main>
+          <div className="no-print flex justify-center pb-6 lg:hidden">
+            <LiquidGlassTabBar
+              labels={["Accueil", "Analyses", "Compte"]}
+              defaultIndex={activeTab}
+              activeIndex={activeTab}
+              onChange={handleTabChange}
+            />
+          </div>
         </div>
       </div>
 

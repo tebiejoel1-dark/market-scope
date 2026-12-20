@@ -44,7 +44,7 @@ export function PricingCurrencyGrid({
   plans,
   language,
 }: {
-  plans: SubscriptionPlanRow[];
+  plans: SubscriptionPlanRow[] | null;
   language: Language;
 }) {
   const [currency, setCurrency] = useState<CurrencyCode>("EUR");
@@ -127,14 +127,14 @@ export function PricingCurrencyGrid({
         </GlassCard>
       </motion.div>
 
-      {plans.length === 0 ? (
+      {!plans?.length ? (
         <GlassCard strong className="p-10 text-center max-w-2xl mx-auto space-y-4">
           <Layers className="w-10 h-10 text-dyvox-yellow mx-auto" />
           <h2 className="text-xl font-bold text-dyvox-text">
-            {T("pricing_catalog_unpublished")}
+            {T(plans ? "pricing_catalog_unpublished" : "catalog_unavailable")}
           </h2>
           <p className="text-sm text-dyvox-muted leading-relaxed">
-            {T("pricing_catalog_sub")}
+            {T(plans ? "pricing_catalog_sub" : "pricing_catalog_alternative")}
           </p>
           <div className="pt-2">
             <Link

@@ -12,17 +12,17 @@ interface BrandLogoProps {
 
 export function BrandLogo({
   size = "md",
-  showSubtitle = true,
+  showSubtitle = false,
   compactMobile = false,
   className,
 }: BrandLogoProps) {
   const imgSizes = {
-    sm: "h-7 w-7",
+    sm: "h-8 w-8",
     md: "h-9 w-9",
     lg: "h-12 w-12",
   };
   const titleSizes = {
-    sm: "text-sm sm:text-[15px]",
+    sm: "text-lg sm:text-xl",
     md: "text-base",
     lg: "text-xl",
   };
@@ -32,12 +32,12 @@ export function BrandLogo({
       <div className="relative flex-shrink-0">
         <img
           src={BRAND_MARK_PATH}
-          alt={BRAND_NAME}
-          className={cn(imgSizes[size], "rounded-xl shadow-sm ring-1 ring-dyvox-border")}
+          alt=""
+          className={imgSizes[size]}
         />
       </div>
       <div className="flex flex-col leading-none min-w-0">
-        <span className={cn("font-bold tracking-tight text-dyvox-text whitespace-nowrap", titleSizes[size])}>
+        <span className={cn("font-extrabold tracking-[-0.055em] text-dyvox-text whitespace-nowrap", titleSizes[size])}>
           {BRAND_NAME}
         </span>
         {showSubtitle && (

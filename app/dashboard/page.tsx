@@ -49,6 +49,7 @@ type CompetitorRow = {
 
 export default function DashboardPage() {
   const supabase = useSupabase();
+  const [loadError, setLoadError] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [workspaceName, setWorkspaceName] = useState(BRAND_NAME);
   const [guideOpen, setGuideOpen] = useState(false);
@@ -93,7 +94,7 @@ export default function DashboardPage() {
         ]);
 
         if (!workspaceId) {
-          if (!cancelled) setIsLoading(false);
+          if (!cancelled) setLoadError(true);
           return;
         }
 
@@ -142,6 +143,11 @@ export default function DashboardPage() {
           ]);
 
         if (cancelled) return;
+
+        if ([compRes, srcRes, changeRes, alertRes, offerRes, companyRes, reportRes].some(result => result.error)) {
+          setLoadError(true);
+          return;
+        }
 
         const competitorsData: CompetitorRow[] = compRes.data ?? [];
         const sourcesData: SourceRow[] = srcRes.data ?? [];
@@ -234,7 +240,7 @@ export default function DashboardPage() {
           })),
         });
       } catch {
-        // Fallback sécurisé vers aperçu si requête indisponible
+        if (!cancelled) setLoadError(true);
       } finally {
         if (!cancelled) setIsLoading(false);
       }
@@ -254,13 +260,21 @@ export default function DashboardPage() {
     );
   }
 
+  if (loadError) return (
+    <section className="glass-card rounded-2xl p-8 text-center" role="alert">
+      <h1 className="text-xl font-bold">Tableau de bord indisponible</h1>
+      <p className="my-3 text-dyvox-muted">Impossible de charger toutes les données de votre espace.</p>
+      <button className="rounded-xl bg-dyvox-brand px-4 py-2 text-white" onClick={() => window.location.reload()}>Réessayer</button>
+    </section>
+  );
+
   return (
     <>
+      <GlassyDashboard workspaceName={workspaceName} data={dashboardData} />
       <OnboardingChecklistCard
         status={onboardingStatus}
         onOpenGuide={() => setGuideOpen(true)}
       />
-      <GlassyDashboard workspaceName={workspaceName} data={dashboardData} />
       <UsageGuideModal open={guideOpen} onClose={() => setGuideOpen(false)} />
     </>
   );

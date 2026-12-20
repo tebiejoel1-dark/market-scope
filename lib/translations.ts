@@ -28,7 +28,7 @@ export const translations: Translations = {
     nav_home: "Accueil",
     nav_products: "Produits",
     nav_features: "Fonctionnalités",
-    nav_pricing: "Tarifs & Devis",
+    nav_pricing: "Tarifs",
     nav_offers: "Offres",
     nav_news: "Actualités",
     nav_careers: "Recrutement",
@@ -50,32 +50,29 @@ export const translations: Translations = {
     pwa_settings_button: "Télécharger l'application",
 
     // --- Home Page ---
-    home_hero_title: "Comprenez votre marché",
-    home_hero_highlight: "avant vos concurrents",
-    home_hero_sub:
-      "{brand} surveille les pages clés de vos concurrents, structure chaque évolution tarifaire ou produit et transforme vos observations en décisions stratégiques fiables.",
-    home_cta_create: "Créer mon espace de veille",
-    home_cta_discover: "Découvrir la plateforme",
+    home_hero_title: "Le marché bouge.",
+    home_hero_highlight: "Prenez les devants.",
+    home_hero_sub: "Suivez les prix de vos concurrents, repérez leurs nouvelles offres et recevez une alerte dès qu’un changement compte.",
+    home_cta_create: "Créer mon espace",
+    home_cta_discover: "Voir le parcours",
     home_capabilities: "Capacités clés",
-    home_capabilities_sub: "De la détection brute à la décision stratégique",
-    home_capabilities_desc:
-      "Un environnement unifié conçu pour les équipes produit, marketing et direction.",
-    home_feature_title_1: "Surveillance web automatisée",
-    home_feature_desc_1:
-      "Suivez les pages tarifs, produits et annonces de vos concurrents avec détection différentielle précise.",
-    home_feature_title_2: "Analyses stratégiques structurées",
+    home_capabilities_sub: "Prix suivis, offres comparées, décisions éclairées.",
+    home_capabilities_desc: "Chaque observation renvoie à sa page d’origine. Ni rumeur ni supposition.",
+    home_feature_title_1: "Veille multisource",
+    home_feature_desc_1: "Rassemblez les pages web, les fiches Chariow et les publications TikTok accessibles au public.",
+    home_feature_title_2: "Analyse des écarts",
     home_feature_desc_2:
       "Chaque changement est restitué en distinguant faits observés, interprétations, hypothèses et recommandations.",
-    home_feature_title_3: "Alertes filtrées par criticité",
+    home_feature_title_3: "Alertes prioritaires",
     home_feature_desc_3:
       "Classement en quatre niveaux (Faible, Moyenne, Élevée, Critique) pour cibler uniquement ce qui compte.",
-    home_feature_title_4: "Comparatif offres & tarifs",
+    home_feature_title_4: "Comparaison des offres",
     home_feature_desc_4:
       "Centralisez l'historique des variations tarifaires et comparez plusieurs concurrents côte à côte.",
-    home_feature_title_5: "Rapports de veille & Assistant",
+    home_feature_title_5: "Assistant et rapports",
     home_feature_desc_5:
       "Générez des synthèses périodiques et interrogez votre assistant basé uniquement sur vos données collectées.",
-    home_feature_title_6: "Confidentialité & Isolation",
+    home_feature_title_6: "Espaces privés",
     home_feature_desc_6:
       "Vos espaces de travail, notes internes et sources restent strictement isolés et chiffrés.",
     home_cap_detail_4steps: "4 Étapes",
@@ -92,9 +89,8 @@ export const translations: Translations = {
     home_cap_detail_traceable_sub: "Faits distincts des hypothèses",
     home_features_all: "Découvrir toutes les fonctionnalités",
     home_market_news: "Actualités du marché & courbes",
-    home_cta_title: "Prêt à piloter votre veille concurrentielle ?",
-    home_cta_sub:
-      "Configurez votre entreprise, ajoutez vos premiers concurrents et lancez votre surveillance web en quelques minutes.",
+    home_cta_title: "Que fait le marché de vos idées ? Que faites-vous des siennes ?",
+    home_cta_sub: "Ajoutez votre premier concurrent et affinez vos offres en anticipant les prochains écarts de prix.",
     home_cta_create_space: "Créer mon espace",
     home_cta_pricing: "Consulter les tarifs",
     home_iso_space: "Espace isolé",
@@ -103,7 +99,7 @@ export const translations: Translations = {
 
     // --- Entreprise (About) ---
     about_title: "À propos de {brand}",
-    about_h1: "Transformer la veille en avantage stratégique durable",
+    about_h1: "Transformez votre veille en",
     about_highlight: "avantage stratégique durable",
     about_sub:
       "{brand} offre aux entreprises une vision claire, fiable et immédiatement exploitable de leur environnement concurrentiel.",
@@ -128,8 +124,8 @@ export const translations: Translations = {
 
     // --- Produits ---
     products_title: "Suite Produit {brand}",
-    products_h1: "{brand}, la plateforme conçue pour exploiter votre veille",
-    products_highlight: "exploiter votre veille",
+    products_h1: "{brand}, un seul espace pour",
+    products_highlight: "suivre vos concurrents",
     products_sub:
       "Consacrez moins de temps au relevé manuel et davantage à vos décisions commerciales, tarifaires et produit.",
     products_module_01_title: "Radar — Surveillance continue",
@@ -169,7 +165,7 @@ export const translations: Translations = {
 
     // --- Fonctionnalités ---
     features_title: "Périmètre fonctionnel complet",
-    features_h1: "Chaque étape de la veille, sans angle mort",
+    features_h1: "Chaque étape de la veille,",
     features_highlight: "sans angle mort",
     features_sub:
       "Découvrez l'ensemble des outils mis à disposition pour collecter, comprendre et exploiter les mouvements de votre marché.",
@@ -214,13 +210,15 @@ export const translations: Translations = {
 
     // --- Tarifs ---
     pricing_title: "Formules & Devis multi-devises",
-    pricing_h1: "Des capacités adaptées à votre rythme de veille",
+    pricing_h1: "Des formules pour chaque",
     pricing_highlight: "rythme de veille",
     pricing_sub:
       "Comparez les formules actives {brand} et simulez votre devis en Euro, Dollar, FCFA ou Yen japonais.",
     pricing_currency: "Devise :",
     pricing_monthly: "Mensuel",
     pricing_annual: "Annuel (-20%)",
+    catalog_unavailable: "Le catalogue des formules est indisponible pour le moment.",
+    pricing_catalog_alternative: "Vous pouvez estimer votre budget avec le simulateur ci-dessous ou créer votre espace de veille.",
     pricing_catalog_unpublished: "Formules catalogue en cours de publication",
     pricing_catalog_sub:
       "Aucune formule catalogue n'est encore publiée dans cet espace. Vous pouvez utiliser le simulateur de devis ci-dessous (EUR, USD, FCFA, JPY) ou créer directement votre espace de veille.",
@@ -251,7 +249,7 @@ export const translations: Translations = {
 
     // --- Offres ---
     offers_title: "Offres & Veille Tarifaire",
-    offers_h1: "Suivez les offres commerciales et promotions du marché",
+    offers_h1: "Suivez les offres et les",
     offers_highlight: "promotions du marché",
     offers_sub:
       "{brand} observe en continu les pages tarifs de vos concurrents et structure chaque évolution de prix, formule ou promotion.",
@@ -325,8 +323,8 @@ export const translations: Translations = {
 
     // --- Recrutement ---
     careers_title: "Carrières & Équipe {brand}",
-    careers_h1: "Construisez l'intelligence concurrentielle de prochaine génération",
-    careers_highlight: "prochaine génération",
+    careers_h1: "Construisons ensemble",
+    careers_highlight: "la veille de demain",
     careers_sub:
       "Chez {brand}, nous développons une plateforme avec une culture d'ingénierie exigeante et centrée sur la valeur apportée aux décideurs.",
     careers_pole_1_title: "Ingénierie & Collecte",
@@ -473,7 +471,7 @@ export const translations: Translations = {
     nav_home: "Home",
     nav_products: "Products",
     nav_features: "Features",
-    nav_pricing: "Pricing & Quote",
+    nav_pricing: "Pricing",
     nav_offers: "Offers",
     nav_news: "News",
     nav_careers: "Careers",
@@ -495,32 +493,29 @@ export const translations: Translations = {
     pwa_settings_button: "Download application",
 
     // --- Home Page ---
-    home_hero_title: "Understand your market",
-    home_hero_highlight: "before your competitors",
-    home_hero_sub:
-      "{brand} monitors key pages of your competitors, structures every price or product change and turns your observations into reliable strategic decisions.",
+    home_hero_title: "Markets move.",
+    home_hero_highlight: "Stay a step ahead.",
+    home_hero_sub: "Track competitors’ prices, spot new offers and get alerted when a change matters.",
     home_cta_create: "Create my watch space",
     home_cta_discover: "Discover the platform",
     home_capabilities: "Key capabilities",
-    home_capabilities_sub: "From raw detection to strategic decision",
-    home_capabilities_desc:
-      "A unified environment designed for product, marketing and leadership teams.",
-    home_feature_title_1: "Automated web monitoring",
-    home_feature_desc_1:
-      "Track your competitors' pricing, product and announcement pages with precise differential detection.",
-    home_feature_title_2: "Structured strategic analysis",
+    home_capabilities_sub: "Track prices, compare offers, decide with confidence.",
+    home_capabilities_desc: "Every observation links back to the original page. No rumours or guesswork.",
+    home_feature_title_1: "Multiple sources",
+    home_feature_desc_1: "Monitor websites, Chariow listings and publicly available TikTok posts.",
+    home_feature_title_2: "Change analysis",
     home_feature_desc_2:
       "Every change is presented distinguishing observed facts, interpretations, hypotheses and recommendations.",
-    home_feature_title_3: "Criticality-filtered alerts",
+    home_feature_title_3: "Priority alerts",
     home_feature_desc_3:
       "Four levels (Low, Medium, High, Critical) to target only what matters.",
-    home_feature_title_4: "Offers & pricing comparison",
+    home_feature_title_4: "Offer comparison",
     home_feature_desc_4:
       "Centralize price variation history and compare several competitors side by side.",
-    home_feature_title_5: "Intelligence reports & Assistant",
+    home_feature_title_5: "Assistant and reports",
     home_feature_desc_5:
       "Generate periodic reports and query your assistant based solely on your collected data.",
-    home_feature_title_6: "Privacy & Isolation",
+    home_feature_title_6: "Private workspaces",
     home_feature_desc_6:
       "Your workspaces, internal notes and sources remain strictly isolated and encrypted.",
     home_cap_detail_4steps: "4 Steps",
@@ -537,9 +532,8 @@ export const translations: Translations = {
     home_cap_detail_traceable_sub: "Facts distinct from hypotheses",
     home_features_all: "Discover all features",
     home_market_news: "Market news & trends",
-    home_cta_title: "Ready to run your competitive intelligence?",
-    home_cta_sub:
-      "Set up your company, add your first competitors and launch your web monitoring in minutes.",
+    home_cta_title: "How does the market respond to you? How will you respond to it?",
+    home_cta_sub: "Add your first competitor and fine-tune your offers as you anticipate price changes.",
     home_cta_create_space: "Create my space",
     home_cta_pricing: "View pricing",
     home_iso_space: "Isolated space",
@@ -548,7 +542,7 @@ export const translations: Translations = {
 
     // --- Entreprise (About) ---
     about_title: "About {brand}",
-    about_h1: "Turning intelligence into a lasting strategic advantage",
+    about_h1: "Turn intelligence into a",
     about_highlight: "lasting strategic advantage",
     about_sub:
       "{brand} gives businesses a clear, reliable and immediately actionable view of their competitive environment.",
@@ -573,8 +567,8 @@ export const translations: Translations = {
 
     // --- Produits ---
     products_title: "{brand} Product Suite",
-    products_h1: "{brand}, the platform designed to exploit your intelligence",
-    products_highlight: "exploit your intelligence",
+    products_h1: "{brand}, one place to",
+    products_highlight: "track your competitors",
     products_sub:
       "Spend less time on manual data collection and more on your commercial, pricing and product decisions.",
     products_module_01_title: "Radar — Continuous monitoring",
@@ -614,7 +608,7 @@ export const translations: Translations = {
 
     // --- Fonctionnalités ---
     features_title: "Complete feature scope",
-    features_h1: "Every step of intelligence, without blind spots",
+    features_h1: "Every step of your research,",
     features_highlight: "without blind spots",
     features_sub:
       "Discover all tools available to collect, understand and exploit your market movements.",
@@ -659,13 +653,15 @@ export const translations: Translations = {
 
     // --- Tarifs ---
     pricing_title: "Plans & Multi-currency Quote",
-    pricing_h1: "Capabilities tailored to your monitoring pace",
+    pricing_h1: "Plans tailored to your",
     pricing_highlight: "monitoring pace",
     pricing_sub:
       "Compare active {brand} plans and simulate your quote in Euro, Dollar, FCFA or Japanese Yen.",
     pricing_currency: "Currency :",
     pricing_monthly: "Monthly",
     pricing_annual: "Annual (-20%)",
+    catalog_unavailable: "The plan catalogue is currently unavailable.",
+    pricing_catalog_alternative: "Use the calculator below to estimate your budget or create your workspace.",
     pricing_catalog_unpublished: "Catalog plans being published",
     pricing_catalog_sub:
       "No catalog plan is published yet in this space. You can use the quote simulator below (EUR, USD, FCFA, JPY) or create your watch space directly.",
@@ -695,7 +691,7 @@ export const translations: Translations = {
 
     // --- Offres ---
     offers_title: "Offers & Price Intelligence",
-    offers_h1: "Track commercial offers and market promotions",
+    offers_h1: "Track offers and",
     offers_highlight: "market promotions",
     offers_sub:
       "{brand} continuously monitors your competitors' pricing pages and structures every price, formula or promotion change.",
@@ -768,8 +764,8 @@ export const translations: Translations = {
 
     // --- Recrutement ---
     careers_title: "Careers & {brand} Team",
-    careers_h1: "Build next-generation competitive intelligence",
-    careers_highlight: "next generation",
+    careers_h1: "Help us shape",
+    careers_highlight: "the future of competitive intelligence",
     careers_sub:
       "At {brand}, we develop a platform with an exacting engineering culture focused on value for decision makers.",
     careers_pole_1_title: "Engineering & Collection",

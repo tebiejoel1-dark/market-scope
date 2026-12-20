@@ -59,7 +59,7 @@ const config: Config = {
       keyframes: {
         fadeIn: {
           from: { opacity: "0", transform: "translateY(10px)" },
-          to: { opacity: "1", transform: "translateY(0)" },
+          to: { opacity: "1", transform: "none" },
         },
         slideIn: {
           from: { opacity: "0", transform: "translateX(-16px)" },
@@ -75,7 +75,7 @@ const config: Config = {
         },
       },
       animation: {
-        "fade-in": "fadeIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards",
+        "fade-in": "fadeIn 0.5s cubic-bezier(0.22, 1, 0.36, 1)",
         "slide-in": "slideIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards",
         shimmer: "shimmer 1.8s linear infinite",
         "spin-slow": "radarSweep 6s linear infinite",

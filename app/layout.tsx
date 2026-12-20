@@ -1,5 +1,5 @@
-import type { Metadata } from "next";
-import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import "@fontsource-variable/manrope";
 import ClientThemeProvider from "@/components/providers/client-theme-provider";
 import { FirstVisitGate } from "@/components/legal/first-visit-gate";
 import { LanguageProvider } from "@/lib/language-provider";
@@ -8,17 +8,7 @@ import "./globals.css";
 
 export const dynamic = "force-dynamic";
 
-const plusJakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  variable: "--font-jakarta",
-  display: "swap",
-});
-
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
-  variable: "--font-mono",
-  display: "swap",
-});
+export const viewport: Viewport = { themeColor: "#7957e8" };
 
 export const metadata: Metadata = {
   title: `${BRAND_NAME} — Intelligence concurrentielle`,
@@ -32,7 +22,6 @@ export const metadata: Metadata = {
     title: `${BRAND_NAME} — Intelligence concurrentielle`,
     description: BRAND_DESCRIPTION,
   },
-  themeColor: "#6D28D9",
 };
 
 const themeInitScript = `
@@ -83,10 +72,9 @@ export default function RootLayout({
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <meta name="apple-mobile-web-app-title" content="MarketScope" />
-        <meta name="theme-color" content="#6D28D9" />
       </head>
       <body
-        className={`${plusJakarta.variable} ${jetbrainsMono.variable} font-jakarta bg-dyvox-dark text-dyvox-text antialiased selection:bg-dyvox-brand selection:text-white`}
+        className={`font-jakarta bg-dyvox-dark text-dyvox-text antialiased selection:bg-dyvox-brand selection:text-white`}
       >
         <ClientThemeProvider>
           <LanguageProvider>

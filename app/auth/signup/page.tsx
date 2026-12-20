@@ -173,7 +173,7 @@ export default function SignupPage() {
           <Link href="/" className="shrink-0">
             <BrandLogo size="sm" compactMobile />
           </Link>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2 sm:gap-4">
             <Link
               href="/auth/login"
               className="text-xs sm:text-sm font-medium text-dyvox-muted hover:text-dyvox-text transition-colors"
@@ -186,15 +186,15 @@ export default function SignupPage() {
         </div>
       </nav>
 
-      <main className="flex-1 flex items-center justify-center px-4 py-10">
+      <main className="flex-1 flex items-center justify-center bg-dyvox-glow px-4 py-10">
         <div className="w-full max-w-lg animate-fade-in">
           <div className="text-center mb-7">
             <img
               src={BRAND_MARK_PATH}
               alt={BRAND_NAME}
-              className="h-12 w-12 rounded-2xl mx-auto mb-4 shadow-dyvox-glow ring-1 ring-dyvox-yellow/30"
+              className="h-14 w-14 mx-auto mb-4 drop-shadow-[0_4px_16px_#9565ff66]"
             />
-            <h1 className="text-2xl sm:text-3xl font-bold text-dyvox-text tracking-tight">
+            <h1 className="text-[28px] sm:text-[34px] leading-tight font-extrabold text-dyvox-text tracking-[-0.055em]">
               Créer votre espace
             </h1>
             <p className="text-sm text-dyvox-muted mt-1.5">

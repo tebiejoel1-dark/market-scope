@@ -101,20 +101,20 @@ export default function AnalysesPage() {
   return (
     <div className="space-y-6 animate-fade-in">
       <div className="flex items-center gap-3">
-        <div className="w-9 h-9 rounded-xl bg-dyvox-purple/10 border border-dyvox-purple/25 flex items-center justify-center text-dyvox-purple">
+        <div className="w-9 h-9 shrink-0 rounded-xl bg-dyvox-purple/10 border border-dyvox-purple/25 flex items-center justify-center text-dyvox-purple">
           <Brain className="w-4 h-4" />
         </div>
         <div>
           <h1 className="text-2xl font-bold text-dyvox-text tracking-tight">Analyses IA</h1>
           <p className="text-sm text-dyvox-muted">
-            Restitution structurée distinguant strictement faits observés, interprétations, hypothèses, recommandations et sources.
+            Retrouvez les faits, leurs sources et les pistes d’action pour chaque changement.
           </p>
         </div>
       </div>
 
       {!workspaceId && (
         <Card className="p-8 text-center">
-          <CardTitle className="text-dyvox-text">Aucun workspace</CardTitle>
+          <CardTitle className="text-dyvox-text">Aucun espace de veille</CardTitle>
           <CardDescription className="mt-1">Veuillez vous connecter ou créer un compte.</CardDescription>
         </Card>
       )}
@@ -130,9 +130,9 @@ export default function AnalysesPage() {
               </p>
             </Card>
           ) : (
-            <div className="grid gap-6 lg:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 xl:grid-cols-3">
               {analyses.map((a) => (
-                <Card key={a.id} className="hover:border-dyvox-yellow/40 transition-colors flex flex-col">
+                <Card key={a.id} className="min-w-0 [overflow-wrap:anywhere] hover:border-dyvox-yellow/40 transition-colors flex flex-col">
                   <CardContent className="p-6 flex-1 flex flex-col gap-4">
                     <div className="flex items-start justify-between gap-3">
                       <h3 className="text-base font-bold text-dyvox-text leading-snug">
@@ -238,7 +238,7 @@ export default function AnalysesPage() {
                     )}
 
                     <div className="mt-auto pt-3 border-t border-dyvox-border space-y-2.5">
-                      <div className="flex items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="text-[11px] text-dyvox-muted">
                           {a.user_feedback ? `Retour : ${feedbackLabels[a.user_feedback] || a.user_feedback}` : "Évaluer l'analyse"}
                         </span>
