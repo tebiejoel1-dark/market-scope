@@ -406,7 +406,7 @@ export async function POST(req: Request) {
       insufficient_data: false,
       cited_sources: [],
       created_at: new Date().toISOString(),
-    });
+    }).throwOnError();
 
     const [
       companyRes,
@@ -466,6 +466,13 @@ export async function POST(req: Request) {
         .limit(20),
     ]);
 
+    if ([companyRes, compRes, changeRes, offerRes, snapRes, analysisRes, priceHistRes, alertsRes, sourcesRes]
+        .some(response => response.error)) {
+      return NextResponse.json(
+        { error: "Lecture des données de veille impossible. Réessayez dans un instant." },
+        { status: 500, headers: { "Cache-Control": "no-store" } }
+      );
+    }
     const company = companyRes.data ?? null;
     const competitors: any[] = compRes.data ?? [];
     const recentChanges: any[] = changeRes.data ?? [];

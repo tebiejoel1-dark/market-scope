@@ -532,7 +532,7 @@ export default function SourcesPage() {
                   <p className="text-sm text-dyvox-muted">Aucune source configurée pour cet espace.</p>
                 </div>
               ) : (
-                <div className="overflow-x-auto">
+                <div className="source-list overflow-x-auto">
                   <table className="w-full text-sm max-sm:[&_th]:px-3 max-sm:[&_td]:px-3">
                     <thead>
                       <tr className="border-b border-dyvox-border bg-dyvox-dark/40">
@@ -550,8 +550,8 @@ export default function SourcesPage() {
                         const isScanning = scanning.has(s.url);
                         return (
                           <tr key={s.id} className="hover:bg-dyvox-panelHover/60 transition-colors">
-                            <td className="px-6 py-4 font-semibold text-dyvox-text whitespace-nowrap">{comp?.name ?? "—"}</td>
-                            <td className="px-6 py-4 max-w-[260px]">
+                            <td className="source-name px-6 py-4 font-semibold text-dyvox-text whitespace-nowrap">{comp?.name ?? "—"}</td>
+                            <td className="source-address px-6 py-4 max-w-[260px]">
                               <div className="text-sm font-semibold">{sourcePlatform(s.url)}</div>
                               <div className="text-dyvox-muted text-xs truncate" title={s.url}>{s.url}</div>
                               {s.last_status_message && (
@@ -561,18 +561,18 @@ export default function SourcesPage() {
                                 </p>
                               )}
                             </td>
-                            <td className="px-6 py-4 text-dyvox-text whitespace-nowrap">{PAGE_TYPE_LABELS[s.page_type] ?? s.page_type}</td>
-                            <td className="px-6 py-4 whitespace-nowrap">
+                            <td className="source-kind px-6 py-4 text-dyvox-text whitespace-nowrap">{PAGE_TYPE_LABELS[s.page_type] ?? s.page_type}</td>
+                            <td className="source-status px-6 py-4 whitespace-nowrap">
                               <Badge variant="outline" className={STATUS_COLORS[s.status]}>
                                 {s.status === "active" ? "Actif" : s.status === "error" ? "Erreur" : s.status === "pending" ? "En attente" : s.status === "blocked" ? "Bloqué" : "En pause"}
                               </Badge>
                             </td>
-                            <td className="px-6 py-4 text-right text-dyvox-muted font-mono text-xs whitespace-nowrap">
+                            <td className="source-checked px-6 py-4 text-right text-dyvox-muted font-mono text-xs whitespace-nowrap">
                               {s.last_checked_at
                                 ? new Date(s.last_checked_at).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })
                                 : "Jamais"}
                             </td>
-                            <td className="px-6 py-4 text-right whitespace-nowrap">
+                            <td className="source-actions px-6 py-4 text-right whitespace-nowrap">
                               <div className="inline-flex items-center gap-1">
                                 <Button
                                   variant="outline"

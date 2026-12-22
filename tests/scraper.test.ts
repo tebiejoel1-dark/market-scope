@@ -85,3 +85,65 @@ test("Les destinations locales, y compris après redirection, restent interdites
   assert.equal((await scrapeUrl("https://example.org")).status,"error");
   assert.equal(fetch.mock.calls.length,1);
 });
+
+test("Chaque montant garde sa valeur et sa propre périodicité", () => {
+  const prices = extractPrices("2025\n500 FCFA\n15990000 XOF\n120 €/an ou 15 €/mois\n$1,299.50\n1.299,50 €");
+  assert.deepEqual(prices.map(p => [p.amount, p.currency, p.billingPeriod]), [
+    [500, "FCFA", null], [15990000, "XOF", null], [120, "EUR", "annuel"],
+    [15, "EUR", "mensuel"], [1299.5, "USD", null], [1299.5, "EUR", null],
+  ]);
+  assert.deepEqual(extractPrices("1000000001 XOF"), []);
+});
+
+test("Une offre structurée ne crée pas de formule anonyme ni de doublon du prix visible", async () => {
+  const schema = ["Pro", "Équipe"].map(name => ({
+    "@type": "Product", name, offers: { "@type": "Offer", price: 29, priceCurrency: "EUR" },
+  }));
+  pages(new Response(`<h2>Pro</h2><p>29 €/mois</p>
+    <script type="application/ld+json">${JSON.stringify(schema)}</script>`));
+  const r = await scrapeUrl("https://example.org/plans");
+  assert.deepEqual(r.offers.map(o => [o.name, o.priceAmount, o.billingPeriod]), [
+    ["Pro", 29, "mensuel"], ["Équipe", 29, null],
+  ]);
+  assert.equal(r.prices.length, 2);
+});
+
+test("Une ligne de taxe et les rappels HT/TTC identiques ne deviennent pas des offres", async () => {
+  pages(new Response(`<h1>Un livre</h1><p>£51.77</p><table>
+    <tr><th>Price (excl. tax)</th><td>£51.77</td></tr>
+    <tr><th>Price (incl. tax)</th><td>£51.77</td></tr>
+    <tr><th>Tax</th><td>£0.00</td></tr></table>`));
+  const r = await scrapeUrl("https://example.org/book");
+  assert.deepEqual(r.prices.map(p => p.amount), [51.77]);
+  assert.deepEqual(r.offers.map(o => o.name), ["Un livre"]);
+  assert.match(r.cleanedText, /Tax/);
+});
+
+test("Les prix courts et les anciens prix barrés en ligne sont distingués", async () => {
+  pages(new Response('<h2>Pro</h2><span style="text-decoration: line-through">9 €</span> <b>5 €</b>'));
+  const r = await scrapeUrl("https://example.org/promo");
+  assert.deepEqual(r.prices.map(p => p.amount), [5]);
+});
+
+test("Une réponse binaire, HTTP 500 ou trop lourde ne produit aucune offre", async () => {
+  pages(new Response("Tarif 10 €", { headers: { "Content-Type": "application/pdf" } }),
+    new Response("Tarif 10 €", { status: 500 }), new Response("x".repeat(2_500_001)));
+  for (let i = 0; i < 3; i++) {
+    const r = await scrapeUrl("https://example.org/pricing");
+    assert.equal(r.status, "error");
+    assert.deepEqual(r.offers, []);
+    assert.deepEqual(r.prices, []);
+  }
+});
+
+test("Les suggestions variables d’une fiche Chariow ne créent pas d’alerte tarifaire", async () => {
+  const page = (suggestion: string) => new Response(`
+    <script type="application/ld+json">{"@type":"Product","name":"Livre","offers":{"price":3500,"priceCurrency":"XOF"}}</script>
+    <div><h1>Livre</h1>${suggestion}<span>3 500 F CFA</span></div>`);
+  pages(page(""), page(`<div><div>Autres produits qui pourraient vous intéresser</div>
+    <a href="/prd_autre"><span>5 000 F CFA</span></a></div>`));
+  const first = await scrapeUrl("https://example.mychariow.shop/prd_livre");
+  const second = await scrapeUrl(first.url);
+  assert.equal(first.contentHash, second.contentHash);
+  assert.deepEqual(second.prices.map(p => p.amount), [3500]);
+});

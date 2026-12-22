@@ -242,7 +242,7 @@ export function DashboardShell({
   };
 
   return (
-    <div className="min-h-screen bg-dyvox-dark text-dyvox-text">
+    <div className="dashboard-shell min-h-screen bg-dyvox-dark text-dyvox-text">
       <div className="flex">
         <Sidebar />
         <div className="flex-1 flex flex-col lg:pl-[256px] min-h-screen min-w-0 print-full-width">

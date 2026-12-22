@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   extractPrices,
   scrapeUrl,
@@ -52,7 +54,7 @@ function splitCleanLines(text: string | null | undefined): string[] {
   return text
     .split(/\n+/)
     .map((l) => l.trim())
-    .filter((l) => l.length >= 4);
+    .filter((l) => l.length >= 4 || /[€£$]/.test(l));
 }
 
 export function computeDiffSummary(
@@ -339,338 +341,197 @@ function buildAiAnalysis(
   };
 }
 
-function didPricesShiftSincePrevious(
-  prevContent: string | null | undefined,
-  currentPrices: ScrapeResult["prices"]
-): boolean {
-  if (!prevContent) return false;
-  const prevPrices = extractPrices(prevContent);
-  if (prevPrices.length === 0 && currentPrices.length === 0) return false;
-  if (prevPrices.length !== currentPrices.length) return true;
-  const prevSet = new Set(prevPrices.map((p) => `${p.amount}-${p.currency}`));
-  return currentPrices.some((p) => !prevSet.has(`${p.amount}-${p.currency}`));
+interface Snapshot {
+  id: string;
+  collected_at: string;
+  content_hash: string;
+  extracted_content: string | null;
 }
 
-export async function processMonitoredSourceScan(
-  supabase: any,
+function didPricesShiftSincePrevious(previous: Snapshot | null, text: string) {
+  if (!previous) return false;
+  // Comparer les deux captures avec le même parseur (par exemple FCFA visible, XOF structuré).
+  const keys = (input: string) => extractPrices(input).map(p =>
+    [p.amount, p.currency, p.billingPeriod].join("-")
+  );
+  const before = new Set(keys(previous.extracted_content ?? ""));
+  const after = keys(text);
+  return before.size !== after.length || after.some(price => !before.has(price));
+}
+
+interface StoredOffer {
+  id: string;
+  offer_name: string;
+  price_amount: number | null;
+  currency: string | null;
+  billing_period: string | null;
+  promotion_text: string | null;
+  features: string[];
+  offer_price_history: { new_price: number | null; change_type: string; observed_at: string }[];
+  last_observed_at: string;
+}
+
+async function syncOffers(
+  supabase: SupabaseClient,
+  workspaceId: string,
+  source: SourceRecordInput,
+  scrape: ScrapeResult
+) {
+  if (!scrape.offers.length) return;
+  const { data } = await supabase.from("offer_records")
+    .select("id, offer_name, price_amount, currency, billing_period, promotion_text, features, last_observed_at, offer_price_history(new_price, change_type, observed_at)")
+    .eq("workspace_id", workspaceId)
+    .eq("competitor_id", source.competitor_id)
+    .eq("monitored_source_id", source.id)
+    .order("observed_at", { referencedTable: "offer_price_history", ascending: false })
+    .limit(1, { referencedTable: "offer_price_history" })
+    .throwOnError();
+  const existing: StoredOffer[] = data ?? [];
+  const inserts = [];
+  const updates = [];
+  const history = [];
+  const sourceUrl = scrape.finalUrl || source.url;
+  for (const offer of scrape.offers) {
+    const name = (offer.name || "Formule détectée").trim();
+    const amount = offer.priceAmount ?? null;
+    const currency = offer.currency ?? null;
+    const period = offer.billingPeriod ?? null;
+    const promo = offer.promotionText ?? null;
+    const candidates = existing.filter(row => row.offer_name === name);
+    const variants = candidates.filter(row => row.billing_period === period && row.currency === currency);
+    // Ne pas fusionner deux formules homonymes ni écraser une offre saisie manuellement.
+    const previous = variants.find(row => row.price_amount === amount) ??
+      (variants.length === 1 ? variants[0] :
+        candidates.length === 1 && scrape.offers.filter(o => o.name === name).length === 1
+          ? candidates[0] : undefined);
+    if (previous) existing.splice(existing.indexOf(previous), 1);
+
+    const record = {
+      id: previous?.id ?? randomUUID(),
+      workspace_id: workspaceId,
+      competitor_id: source.competitor_id,
+      monitored_source_id: source.id,
+      offer_name: name,
+      price_amount: amount,
+      currency,
+      billing_period: period,
+      features: offer.features?.length ? offer.features : previous?.features ?? [],
+      promotion_text: promo,
+      commercial_terms: offer.raw.slice(0, 200) || null,
+      certainty: amount === null ? "indisponible" : scrape.status === "partial" ? "incertain" : "confirme",
+      source_url: sourceUrl,
+      last_observed_at: scrape.collectedAt,
+      updated_at: scrape.collectedAt,
+    };
+    if (previous) updates.push(record);
+    else inserts.push(record);
+
+    const last = previous?.offer_price_history[0];
+    const oldPrice = previous?.price_amount ?? null;
+    let changeType: string | null = null;
+    if (amount === null) continue;
+    if (oldPrice === null || (!last && oldPrice === amount)) changeType = "creation";
+    else if (previous?.currency !== currency || previous.billing_period !== period) changeType = "modification_formule";
+    else if (oldPrice !== amount) changeType = amount > oldPrice ? "hausse_prix" : "baisse_prix";
+    else if (previous.promotion_text !== promo) changeType = "promotion";
+    if (!changeType) continue;
+    // Une écriture de l'historique peut avoir réussi avant l'échec de la mise à jour.
+    if (last && last.new_price === amount && last.change_type === changeType &&
+        Date.parse(last.observed_at) > Date.parse(previous!.last_observed_at)) continue;
+    history.push({
+      workspace_id: workspaceId,
+      offer_record_id: record.id,
+      previous_price: changeType === "creation" ? null : oldPrice,
+      new_price: amount,
+      currency,
+      billing_period: period,
+      change_type: changeType,
+      observed_at: scrape.collectedAt,
+      source_url: sourceUrl,
+    });
+  }
+  if (inserts.length) await supabase.from("offer_records").insert(inserts).throwOnError();
+  if (history.length) await supabase.from("offer_price_history").insert(history).throwOnError();
+  if (updates.length) await supabase.from("offer_records").upsert(updates).throwOnError();
+}
+
+async function recordChange(
+  supabase: SupabaseClient,
+  workspaceId: string,
+  source: SourceRecordInput,
+  scrape: ScrapeResult,
+  previous: Snapshot | null
+) {
+  const category = detectCategory(
+    `${scrape.title ?? ""}\n${scrape.cleanedText}`, scrape.prices, scrape.offers, source.page_type
+  );
+  const diff = computeDiffSummary(
+    previous?.extracted_content ?? null, scrape.cleanedText, scrape, category, !previous
+  );
+  if (!diff.hasMeaningfulTextDelta) return false;
+  const importance = detectImportance(
+    category, didPricesShiftSincePrevious(previous, scrape.cleanedText), scrape.offers.length > 0, !previous
+  );
+
+  // Une baisse vers un prix déjà observé est un changement. Seule la même transition est un doublon.
+  const fingerprint = [source.id, previous?.id ?? "initial", scrape.contentHash].join("-");
+  const { data: existing } = await supabase.from("change_events")
+    .select("id, detected_at, ai_analyses(id), alerts(id)")
+    .eq("workspace_id", workspaceId)
+    .eq("fingerprint", fingerprint)
+    .maybeSingle()
+    .throwOnError();
+  const eventId = existing?.id ?? randomUUID();
+  const observedAt = existing?.detected_at ?? scrape.collectedAt;
+  if (!existing) {
+    await supabase.from("change_events").insert({
+      id: eventId,
+      workspace_id: workspaceId,
+      competitor_id: source.competitor_id,
+      monitored_source_id: source.id,
+      category,
+      title: diff.title,
+      summary: diff.summary,
+      old_value: diff.oldValue,
+      new_value: diff.newValue,
+      importance,
+      certainty: scrape.status === "partial" ? "incertain" : "confirme",
+      fingerprint,
+      detected_at: scrape.collectedAt,
+      published_at: scrape.publishedAt ?? null,
+      source_url: scrape.finalUrl || source.url,
+    }).throwOnError();
+  }
+
+  // Après une interruption, ne compléter que les écritures absentes.
+  if (!existing || (Array.isArray(existing.ai_analyses) ? !existing.ai_analyses.length : !existing.ai_analyses)) {
+    const analysis = buildAiAnalysis(eventId, workspaceId, scrape, category, diff, previous);
+    await supabase.from("ai_analyses").insert(analysis).throwOnError();
+  }
+  if (!existing?.alerts?.length && (category === "prix" || category === "offre" ||
+      importance === "critique" || importance === "elevee")) {
+    await supabase.from("alerts").insert({
+      workspace_id: workspaceId,
+      competitor_id: source.competitor_id,
+      change_event_id: eventId,
+      category,
+      title: `Alerte : ${diff.title}`,
+      message: diff.summary,
+      importance,
+      created_at: observedAt,
+    }).throwOnError();
+  }
+  await syncOffers(supabase, workspaceId, source, { ...scrape, collectedAt: observedAt });
+  return !existing;
+}
+
+async function scanSource(
+  supabase: SupabaseClient,
   workspaceId: string,
   source: SourceRecordInput
 ): Promise<ProcessedSourceResult> {
   const scrape = await scrapeUrl(source.url);
-
-  const nextSourceStatus =
-    scrape.status === "ok" || scrape.status === "partial"
-      ? "active"
-      : scrape.status === "blocked"
-      ? "blocked"
-      : "error";
-
-  const { error: statusError } = await supabase
-    .from("monitored_sources")
-    .update({
-      status: nextSourceStatus,
-      last_status_message: scrape.errorMessage ?? null,
-      last_checked_at: scrape.collectedAt,
-    })
-    .eq("workspace_id", workspaceId)
-    .eq("id", source.id);
-
-  // Lire le dernier snapshot valide/précédent avant d'insérer le nouveau
-  const { data: prevSnapshots, error: historyError } = await supabase
-    .from("source_snapshots")
-    .select("content_hash, extracted_content, collection_status")
-    .eq("monitored_source_id", source.id)
-    .eq("workspace_id", workspaceId)
-    .in("collection_status", ["ok", "partial"])
-    .order("collected_at", { ascending: false })
-    .limit(1);
-  if (statusError || historyError) throw new Error("Suivi de la source indisponible.");
-  const previousSnapshot = prevSnapshots?.[0] ?? null;
-
-  const { error: snapError } = await supabase
-    .from("source_snapshots")
-    .insert({
-      workspace_id: workspaceId,
-      monitored_source_id: source.id,
-      collected_at: scrape.collectedAt,
-      published_at: scrape.publishedAt ?? null,
-      extracted_content: scrape.cleanedText,
-      content_hash: scrape.contentHash,
-      collection_status: scrape.status,
-      error_message: scrape.errorMessage,
-    });
-
-  if (snapError) {
-    return {
-      source_id: source.id,
-      url: source.url,
-      status: "error",
-      title: scrape.title,
-      prices_found: scrape.prices.length,
-      offers_found: scrape.offers.length,
-      prices: scrape.prices,
-      offers: scrape.offers,
-      published_at: scrape.publishedAt ?? null,
-      change_created: false,
-      error: "Impossible d'enregistrer la capture de cette source.",
-    };
-  }
-
-  let changeCreated = false;
-  const isFirstSnapshot = !previousSnapshot;
-  const hashChanged =
-    !isFirstSnapshot && previousSnapshot.content_hash !== scrape.contentHash;
-  const canCreateChange =
-    scrape.status !== "error" &&
-    scrape.status !== "blocked" &&
-    scrape.cleanedText.length > 0 &&
-    (isFirstSnapshot || hashChanged);
-
-  if (canCreateChange) {
-    const category = detectCategory(
-      `${scrape.title ?? ""}\n${scrape.cleanedText}`,
-      scrape.prices,
-      scrape.offers,
-      source.page_type
-    );
-    const diff = computeDiffSummary(
-      previousSnapshot?.extracted_content ?? null,
-      scrape.cleanedText,
-      scrape,
-      category,
-      isFirstSnapshot
-    );
-
-    // Éviter de créer du bruit si aucune ligne visible n'a changé par rapport au dernier snapshot
-    if (diff.hasMeaningfulTextDelta) {
-      const hasPriceDelta = didPricesShiftSincePrevious(
-        previousSnapshot?.extracted_content ?? null,
-        scrape.prices
-      );
-      const importance = detectImportance(
-        category,
-        hasPriceDelta,
-        scrape.offers.length > 0,
-        isFirstSnapshot
-      );
-
-      const fingerprint = `${source.id}-${category}-${scrape.contentHash.slice(0, 12)}`;
-      const { data: existingDuplicate } = await supabase
-        .from("change_events")
-        .select("id")
-        .eq("workspace_id", workspaceId)
-        .eq("fingerprint", fingerprint)
-        .limit(1)
-        .maybeSingle();
-
-      const sourceUrlToStore = scrape.finalUrl || source.url;
-
-      const { data: changeEvent, error: evtError } = existingDuplicate
-        ? { data: null, error: null }
-        : await supabase
-            .from("change_events")
-            .insert({
-              workspace_id: workspaceId,
-              competitor_id: source.competitor_id,
-              monitored_source_id: source.id,
-              category,
-              title: diff.title,
-              summary: diff.summary,
-              old_value: diff.oldValue,
-              new_value: diff.newValue,
-              importance,
-              certainty: scrape.status === "partial" ? "incertain" : "confirme",
-              fingerprint,
-              detected_at: scrape.collectedAt,
-              published_at: scrape.publishedAt ?? null,
-              source_url: sourceUrlToStore,
-              is_read: false,
-              is_saved: false,
-              is_flagged_incorrect: false,
-              incorrect_reason: null,
-              personal_note: null,
-            })
-            .select()
-            .single();
-
-      if (evtError) throw new Error("Enregistrement du changement impossible.");
-      if (changeEvent) {
-        changeCreated = true;
-
-        const analysis = buildAiAnalysis(
-          changeEvent.id,
-          workspaceId,
-          scrape,
-          category,
-          diff,
-          previousSnapshot
-        );
-        await supabase.from("ai_analyses").insert(analysis);
-
-        if (
-          category === "prix" ||
-          category === "offre" ||
-          importance === "critique" ||
-          importance === "elevee"
-        ) {
-          await supabase.from("alerts").insert({
-            workspace_id: workspaceId,
-            competitor_id: source.competitor_id,
-            change_event_id: changeEvent.id,
-            category,
-            title: `Alerte : ${changeEvent.title}`,
-            message: diff.summary,
-            importance,
-            is_read: false,
-            read_at: null,
-            created_at: scrape.collectedAt,
-          });
-        }
-      }
-
-      // Toujours synchroniser les offres & historiques de prix lorsqu'un changement valide est observé
-      if (scrape.offers.length > 0) {
-        for (const offer of scrape.offers) {
-          const offerName = (offer.name || "Formule détectée").trim();
-          const { data: existingOffer } = await supabase
-            .from("offer_records")
-            .select("*")
-            .eq("workspace_id", workspaceId)
-            .eq("competitor_id", source.competitor_id)
-            .eq("offer_name", offerName)
-            .order("last_observed_at", { ascending: false })
-            .limit(1)
-            .maybeSingle();
-
-          const priceAmount =
-            typeof offer.priceAmount === "number"
-              ? offer.priceAmount
-              : scrape.prices.find((p) => p.raw === offer.price)?.amount ?? null;
-          const currency =
-            offer.currency ??
-            scrape.prices.find((p) => p.raw === offer.price)?.currency ??
-            null;
-          const billingPeriod = offer.billingPeriod ?? null;
-          const promoText = offer.promotionText ?? null;
-          const features = Array.isArray(offer.features) ? offer.features : [];
-          const certainty =
-            priceAmount === null
-              ? "indisponible"
-              : scrape.status === "partial"
-              ? "incertain"
-              : "confirme";
-
-          if (existingOffer) {
-            const oldPrice =
-              existingOffer.price_amount !== null
-                ? Number(existingOffer.price_amount)
-                : null;
-            const priceChanged =
-              oldPrice !== null && priceAmount !== null && oldPrice !== priceAmount;
-            const promoChanged =
-              promoText !== null && promoText !== existingOffer.promotion_text;
-            const periodChanged =
-              billingPeriod !== null &&
-              existingOffer.billing_period !== null &&
-              billingPeriod !== existingOffer.billing_period;
-
-            if (priceChanged) {
-              await supabase.from("offer_price_history").insert({
-                workspace_id: workspaceId,
-                offer_record_id: existingOffer.id,
-                previous_price: oldPrice,
-                new_price: priceAmount,
-                currency,
-                billing_period: billingPeriod,
-                change_type: priceAmount! > oldPrice! ? "hausse_prix" : "baisse_prix",
-                observed_at: scrape.collectedAt,
-                source_url: sourceUrlToStore,
-              });
-            } else if (oldPrice === null && priceAmount !== null) {
-              await supabase.from("offer_price_history").insert({
-                workspace_id: workspaceId,
-                offer_record_id: existingOffer.id,
-                previous_price: null,
-                new_price: priceAmount,
-                currency,
-                billing_period: billingPeriod,
-                change_type: "creation",
-                observed_at: scrape.collectedAt,
-                source_url: sourceUrlToStore,
-              });
-            } else if (promoChanged || periodChanged) {
-              await supabase.from("offer_price_history").insert({
-                workspace_id: workspaceId,
-                offer_record_id: existingOffer.id,
-                previous_price: oldPrice,
-                new_price: priceAmount,
-                currency,
-                billing_period: billingPeriod,
-                change_type: promoChanged ? "promotion" : "modification_formule",
-                observed_at: scrape.collectedAt,
-                source_url: sourceUrlToStore,
-              });
-            }
-
-            await supabase
-              .from("offer_records")
-              .update({
-                price_amount: priceAmount,
-                currency,
-                billing_period: billingPeriod ?? existingOffer.billing_period ?? null,
-                features: features.length > 0 ? features : existingOffer.features ?? [],
-                promotion_text: promoText,
-                commercial_terms: offer.raw ? offer.raw.slice(0, 200) : null,
-                certainty,
-                source_url: sourceUrlToStore,
-                last_observed_at: scrape.collectedAt,
-                updated_at: scrape.collectedAt,
-              })
-              .eq("id", existingOffer.id);
-          } else {
-            const { data: insertedOffer } = await supabase
-              .from("offer_records")
-              .insert({
-                workspace_id: workspaceId,
-                competitor_id: source.competitor_id,
-                monitored_source_id: source.id,
-                offer_name: offerName,
-                price_amount: priceAmount,
-                currency,
-                billing_period: billingPeriod,
-                features,
-                limits_summary: null,
-                promotion_text: promoText,
-                commercial_terms: offer.raw ? offer.raw.slice(0, 200) : null,
-                certainty,
-                source_url: sourceUrlToStore,
-                last_observed_at: scrape.collectedAt,
-                created_at: scrape.collectedAt,
-                updated_at: scrape.collectedAt,
-              })
-              .select("id")
-              .single();
-
-            if (insertedOffer && priceAmount !== null) {
-              await supabase.from("offer_price_history").insert({
-                workspace_id: workspaceId,
-                offer_record_id: insertedOffer.id,
-                previous_price: null,
-                new_price: priceAmount,
-                currency,
-                billing_period: billingPeriod,
-                change_type: "creation",
-                observed_at: scrape.collectedAt,
-                source_url: sourceUrlToStore,
-              });
-            }
-          }
-        }
-      }
-    }
-  }
-
-  return {
+  const result: ProcessedSourceResult = {
     source_id: source.id,
     url: source.url,
     status: scrape.status,
@@ -680,7 +541,70 @@ export async function processMonitoredSourceScan(
     prices: scrape.prices,
     offers: scrape.offers,
     published_at: scrape.publishedAt ?? null,
-    change_created: changeCreated,
+    change_created: false,
     error: scrape.errorMessage,
   };
+  const valid = scrape.status === "ok" || scrape.status === "partial";
+  try {
+    const { data: previous } = await supabase.from("source_snapshots")
+      .select("id, collected_at, content_hash, extracted_content")
+      .eq("workspace_id", workspaceId)
+      .eq("monitored_source_id", source.id)
+      .in("collection_status", ["ok", "partial"])
+      .order("collected_at", { ascending: false })
+      .limit(1)
+      .maybeSingle()
+      .throwOnError();
+
+    const changed = valid && !!scrape.cleanedText && previous?.content_hash !== scrape.contentHash;
+    // Une capture incomplète ne doit pas masquer une variation au prochain passage.
+    const snapshotId = randomUUID();
+    await supabase.from("source_snapshots").insert({
+      id: snapshotId,
+      workspace_id: workspaceId,
+      monitored_source_id: source.id,
+      collected_at: scrape.collectedAt,
+      published_at: scrape.publishedAt ?? null,
+      extracted_content: scrape.cleanedText,
+      content_hash: scrape.contentHash,
+      collection_status: changed ? "error" : scrape.status,
+      error_message: changed ? "Traitement de la capture non finalisé." : scrape.errorMessage,
+    }).throwOnError();
+    if (changed) {
+      result.change_created = await recordChange(supabase, workspaceId, source, scrape, previous);
+      await supabase.from("source_snapshots")
+        .update({ collection_status: scrape.status, error_message: scrape.errorMessage })
+        .eq("workspace_id", workspaceId).eq("id", snapshotId).throwOnError();
+    } else if (valid && previous && scrape.offers.length) {
+      // Renouveler la date des offres toujours présentes, sans réactiver les anciennes.
+      await supabase.from("offer_records").update({ last_observed_at: scrape.collectedAt })
+        .eq("workspace_id", workspaceId).eq("monitored_source_id", source.id)
+        .eq("last_observed_at", previous.collected_at).throwOnError();
+    }
+  } catch {
+    result.status = "error";
+    result.error = "Enregistrement incomplet. Relancez la collecte de cette source.";
+  }
+  await supabase.from("monitored_sources").update({
+    status: result.status === "ok" || result.status === "partial" ? "active" : result.status,
+    last_status_message: result.error,
+    last_checked_at: scrape.collectedAt,
+  }).eq("workspace_id", workspaceId).eq("id", source.id).throwOnError();
+  return result;
+}
+
+// Deux demandes simultanées dans le même processus partagent la collecte en cours.
+const running = new Map<string, Promise<ProcessedSourceResult>>();
+
+export function processMonitoredSourceScan(
+  supabase: SupabaseClient,
+  workspaceId: string,
+  source: SourceRecordInput
+): Promise<ProcessedSourceResult> {
+  const key = `${workspaceId}:${source.id}`;
+  const pending = running.get(key);
+  if (pending) return pending;
+  const scan = scanSource(supabase, workspaceId, source).finally(() => running.delete(key));
+  running.set(key, scan);
+  return scan;
 }

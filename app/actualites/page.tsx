@@ -40,6 +40,7 @@ interface MarketNewsEvent {
 }
 
 interface MarketNewsResponse {
+  warning?: string;
   authenticated: boolean;
   hasHistory: boolean;
   hasSignalsHistory: boolean;
@@ -160,6 +161,7 @@ export default function ActualitesPage() {
         }
         const json = (await res.json()) as MarketNewsResponse;
         setPayload(json);
+        setErrorMsg(json.warning ?? "");
       } else {
         await fetchMarketNews(period, category);
       }

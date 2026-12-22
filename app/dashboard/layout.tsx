@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { BRAND_NAME } from "@/lib/config";
+import "./dashboard.css";
 
 export default async function DashboardLayout({
   children,

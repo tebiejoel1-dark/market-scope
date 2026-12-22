@@ -2,6 +2,7 @@ import { load } from "cheerio/slim";
 import { createHash } from "crypto";
 import { lookup } from "dns/promises";
 import { isIP } from "net";
+import { Agent } from "undici";
 
 export type BillingPeriod = "mensuel" | "annuel" | "hebdomadaire" | "unique";
 
@@ -39,7 +40,7 @@ export interface ScrapeResult {
 }
 
 const AMOUNT_PATTERN =
-  "(?:\\d{1,3}(?:[\\s\\u00A0.,]\\d{3})+(?:[.,]\\d{1,2})?|\\d{1,7}(?:[.,]\\d{1,2})?)";
+  "(?<!\\d)(?:\\d{1,3}(?:[ \\u00a0\\u202f.,]\\d{3})+|\\d+)(?:[.,]\\d{1,2})?(?!\\d)";
 const CURRENCY_PATTERN =
   "(?:€|\\$|£|(?:F[\\s.]*CFA|XOF|XAF|CFA|USD|EUR|GBP|CHF|CAD|MAD|TND)\\b)";
 
@@ -118,9 +119,12 @@ export function decodeHtmlEntities(input: string): string {
     });
 }
 
+const OLD_PRICES = 's, del, strike, .line-through, [style*="text-decoration" i][style*="line-through" i]';
+
 function visibleText($: ReturnType<typeof load>): string {
   $('[hidden][id^="S:"]').removeAttr("hidden");
-  $("head, title, select, script, style, noscript, svg, template, del, s, .line-through, [hidden]").remove();
+  $(OLD_PRICES).remove();
+  $("head, title, select, script, style, noscript, svg, template, [hidden]").remove();
   $("br, p, div, li, tr, h1, h2, h3, h4, h5, h6, section, article, header, footer, blockquote, dt, dd")
     .before("\n").after("\n");
   $("td, th").after(" · ");
@@ -154,19 +158,31 @@ interface JsonLdResult {
   publishedAt: string | null;
 }
 
-function collectJsonLdNodes(node: unknown, acc: Record<string, unknown>[]): void {
+function collectJsonLdNodes(
+  node: unknown,
+  acc: Record<string, unknown>[],
+  parent?: Record<string, unknown>
+): void {
   if (!node || typeof node !== "object") return;
   if (Array.isArray(node)) {
-    for (const item of node) collectJsonLdNodes(item, acc);
+    for (const item of node) collectJsonLdNodes(item, acc, parent);
     return;
   }
   const record = node as Record<string, unknown>;
-  acc.push(record);
+  // L'offre imbriquée hérite du produit sans être comptée une seconde fois.
+  const entry = parent ? {
+    ...record,
+    "@type": record["@type"] ?? "Offer",
+    name: record.name || parent.name,
+    description: record.description || parent.description,
+    priceCurrency: record.priceCurrency || parent.priceCurrency,
+  } : record;
+  acc.push(entry);
   if (Array.isArray(record["@graph"])) {
     collectJsonLdNodes(record["@graph"], acc);
   }
   if (record.offers) {
-    collectJsonLdNodes(record.offers, acc);
+    collectJsonLdNodes(record.offers, acc, entry);
   }
 }
 
@@ -214,10 +230,8 @@ function extractJsonLdData(html: string): JsonLdResult {
 
           const rawPrice = node.price ?? node.lowPrice;
           const priceAmount =
-            typeof rawPrice === "number"
-              ? rawPrice
-              : typeof rawPrice === "string"
-              ? parseAmount(rawPrice)
+            typeof rawPrice === "number" || typeof rawPrice === "string"
+              ? parseAmount(String(rawPrice))
               : null;
           const currency =
             typeof node.priceCurrency === "string" && node.priceCurrency.trim()
@@ -231,35 +245,6 @@ function extractJsonLdData(html: string): JsonLdResult {
               currency,
               description: nodeDesc,
             });
-          } else if (node.offers && typeof node.offers === "object" && nodeName) {
-            // Si le produit nomme l'offre parent et ses enfants ont le prix sans nom
-            const childOffers = Array.isArray(node.offers) ? node.offers : [node.offers];
-            for (const child of childOffers) {
-              if (!child || typeof child !== "object") continue;
-              const rec = child as Record<string, unknown>;
-              const childRawPrice = rec.price ?? rec.lowPrice;
-              const childAmt =
-                typeof childRawPrice === "number"
-                  ? childRawPrice
-                  : typeof childRawPrice === "string"
-                  ? parseAmount(childRawPrice)
-                  : null;
-              const childCur =
-                typeof rec.priceCurrency === "string"
-                  ? normalizeCurrency(rec.priceCurrency)
-                  : null;
-              if (childAmt !== null) {
-                offers.push({
-                  name:
-                    typeof rec.name === "string" && rec.name.trim()
-                      ? rec.name.trim().slice(0, 80)
-                      : nodeName,
-                  priceAmount: childAmt,
-                  currency: childCur,
-                  description: nodeDesc,
-                });
-              }
-            }
           }
         }
       }
@@ -314,7 +299,8 @@ export function normalizeCurrency(rawCur: string): string {
  * Parse un montant textuel en nombre en gérant séparateurs de milliers et décimales (FR/EN).
  */
 export function parseAmount(raw: string): number | null {
-  let s = raw.trim().replace(/[\s\u00A0]/g, "");
+  let s = raw.trim().replace(/^(?:[A-Z]{3}|[€$£])\s*|\s*(?:F[\s.]*CFA|[A-Z]{3}|[€$£])$/gi, "")
+    .replace(/\s/g, "");
   if (!s) return null;
 
   const lastDot = s.lastIndexOf(".");
@@ -340,7 +326,8 @@ export function parseAmount(raw: string): number | null {
     }
   }
 
-  const n = parseFloat(s);
+  if (!/^\d+(?:\.\d+)?$/.test(s)) return null;
+  const n = Number(s);
   if (!Number.isFinite(n) || n < 0 || n > 1_000_000_000) return null;
   return Math.round(n * 100) / 100;
 }
@@ -392,44 +379,42 @@ export function extractPromoText(text: string): string | null {
   return null;
 }
 
+// Conserver les taxes dans la capture sans en faire des prix de vente.
+const TAX_LINE = /^(?:tax(?:es)?|tva|vat|sales tax)\s*(?:[·:–-]\s*)?(?=[\d€£$])/i;
+const TAX_PRICE_LABEL = /^(?:price|prix)\s*\(?(?:(?:incl|excl)\.?\s*tax|ht|ttc)\)?\s*[·:–-]?$/i;
+
+function priceLines(text: string) {
+  return text.split(/\n+/).map(l => l.trim()).filter(l => l && !TAX_LINE.test(l));
+}
+
+function pricesOnLine(line: string, nextLine = "") {
+  const matches = Array.from(line.matchAll(PRICE_REGEX));
+  const prices: (ExtractedPrice & { index: number })[] = [];
+  for (const [i, match] of matches.entries()) {
+    const amount = parseAmount(match[1] || match[4]);
+    if (amount === null) continue;
+    const index = match.index!;
+    const end = index + match[0].length;
+    const suffix = line.slice(end, Math.min(end + 32, matches[i + 1]?.index ?? line.length));
+    const billingPeriod = detectBillingPeriod(suffix) ||
+      (matches.length === 1 ? detectBillingPeriod(line.slice(0, index)) : null) ||
+      (i === matches.length - 1 && !SINGLE_PRICE_REGEX.test(nextLine) ? detectBillingPeriod(nextLine) : null);
+    prices.push({ index, amount, currency: normalizeCurrency(match[2] || match[3]), raw: match[0].trim(), billingPeriod });
+  }
+  return prices;
+}
+
 export function extractPrices(text: string): ExtractedPrice[] {
   const prices: ExtractedPrice[] = [];
   const seen = new Set<string>();
-  let m: RegExpExecArray | null;
-  PRICE_REGEX.lastIndex = 0;
-
-  while ((m = PRICE_REGEX.exec(text)) !== null) {
-    const raw = m[0];
-    let amountStr: string | undefined;
-    let currencyRaw: string | undefined;
-
-    if (m[1] && m[2]) {
-      amountStr = m[1];
-      currencyRaw = m[2];
-    } else if (m[3] && m[4]) {
-      currencyRaw = m[3];
-      amountStr = m[4];
+  const lines = priceLines(text);
+  for (const [i, line] of lines.entries()) {
+    for (const { index, ...price } of pricesOnLine(line, lines[i + 1])) {
+      const key = [price.amount, price.currency, price.billingPeriod].join("-");
+      if (seen.has(key)) continue;
+      seen.add(key);
+      prices.push(price);
     }
-
-    if (!amountStr || !currencyRaw) continue;
-
-    const amount = parseAmount(amountStr);
-    if (amount === null) continue;
-
-    const currency = normalizeCurrency(currencyRaw);
-    const tailSnippet = text.slice(m.index, Math.min(text.length, m.index + raw.length + 32));
-    const billingPeriod = detectBillingPeriod(tailSnippet);
-
-    const key = `${amount}-${currency}-${billingPeriod ?? "none"}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-
-    prices.push({
-      amount,
-      currency,
-      raw: raw.trim(),
-      billingPeriod,
-    });
   }
   return prices;
 }
@@ -457,29 +442,18 @@ export function extractOffers(
   text: string,
   jsonLdOffers: JsonLdOffer[] = []
 ): ExtractedOffer[] {
-  const lines = text
-    .split(/\n+/)
-    .map((l) => l.trim())
-    .filter(Boolean);
+  const lines = priceLines(text);
   const offers: ExtractedOffer[] = [];
   const seen = new Set<string>();
 
   for (let i = 0; i < lines.length; i++) {
     const trimmed = lines[i];
-    const priceMatch = trimmed.match(SINGLE_PRICE_REGEX);
-    if (!priceMatch) continue;
-
-    const priceRaw = priceMatch[0].trim();
-    const amountStr = priceMatch[1] || priceMatch[4] || "";
-    const curStr = priceMatch[2] || priceMatch[3] || "";
-    const priceAmount = parseAmount(amountStr);
-    const currency = curStr ? normalizeCurrency(curStr) : null;
-    if (priceAmount === null) continue;
-
-    const priceIdx = trimmed.indexOf(priceMatch[0]);
     const nextLine = lines[i + 1] ?? "";
     const prevLine1 = lines[i - 1] ?? "";
     const prevLine2 = lines[i - 2] ?? "";
+    const prices = pricesOnLine(trimmed, nextLine);
+    if (!prices.length) continue;
+    const priceIdx = prices[0].index;
 
     // 1. Déterminer le nom réel de l'offre
     let name: string | null = null;
@@ -496,16 +470,9 @@ export function extractOffers(
       name = sanitizeOfferName(prevLine2);
     }
 
-    // 2. Périodicité sur la ligne de prix ou la ligne juste suivante
-    const billingPeriod =
-      detectBillingPeriod(trimmed) ||
-      (nextLine && !SINGLE_PRICE_REGEX.test(nextLine)
-        ? detectBillingPeriod(nextLine)
-        : null);
-
-    if (!name) {
-      name = `Formule ${priceAmount} ${currency ?? ""}${billingPeriod ? ` (${billingPeriod})` : ""}`.trim();
-    }
+    if (name && TAX_PRICE_LABEL.test(name) && offers.some(o =>
+      o.priceAmount === prices[0].amount && o.currency === prices[0].currency
+    )) continue;
 
     // 3. Promotion éventuelle autour de la formule (jamais le prix lui-même)
     const contextPromo = [prevLine1, trimmed, nextLine].filter(Boolean).join(" ");
@@ -527,20 +494,17 @@ export function extractOffers(
       }
     }
 
-    const dedupKey = `${name.toLowerCase()}::${priceAmount}::${currency ?? ""}::${billingPeriod ?? ""}`;
-    if (seen.has(dedupKey)) continue;
-    seen.add(dedupKey);
+    for (const { raw, amount, currency, billingPeriod } of prices) {
+      const label = name || `Formule ${amount} ${currency}${billingPeriod ? ` (${billingPeriod})` : ""}`;
+      const key = [label.toLowerCase(), amount, currency, billingPeriod].join("::");
+      if (seen.has(key)) continue;
+      seen.add(key);
 
-    offers.push({
-      name,
-      price: priceRaw,
-      priceAmount,
-      currency,
-      billingPeriod,
-      promotionText,
-      features,
-      raw: trimmed.slice(0, 220),
-    });
+      offers.push({
+        name: label, price: raw, priceAmount: amount, currency, billingPeriod,
+        promotionText, features, raw: trimmed.slice(0, 220),
+      });
+    }
   }
 
   // Compléter avec d'éventuelles offres JSON-LD non déjà présentes
@@ -548,12 +512,12 @@ export function extractOffers(
     if (jOffer.priceAmount === null) continue;
     const label = sanitizeOfferName(jOffer.name || "") || `Offre ${jOffer.priceAmount} ${jOffer.currency ?? ""}`.trim();
     const dedupKey = `${label.toLowerCase()}::${jOffer.priceAmount}::${jOffer.currency ?? ""}::`;
-    const alreadyCovered = offers.some(
-      (o) =>
-        o.priceAmount === jOffer.priceAmount &&
-        (o.currency ?? null) === (jOffer.currency ?? null)
+    const existing = offers.find(o =>
+      o.priceAmount === jOffer.priceAmount && o.currency === jOffer.currency &&
+      (!jOffer.name || o.name?.toLowerCase() === label.toLowerCase() || o.name?.startsWith("Formule " + o.priceAmount + " "))
     );
-    if (alreadyCovered || seen.has(dedupKey)) continue;
+    if (existing && jOffer.name) existing.name = label;
+    if (existing || seen.has(dedupKey)) continue;
     seen.add(dedupKey);
 
     offers.push({
@@ -730,6 +694,9 @@ function isBotOrCaptchaBlock(httpStatus: number, html: string, cleanedText: stri
 
 const MAX_BODY_BYTES = 2_500_000;
 const MAX_REDIRECTS = 5;
+// Sur une liaison lente, laisser à chaque adresse le temps de répondre.
+// Ce réglage reste propre au collecteur, sous la limite globale de 15 secondes.
+const scrapeAgent = new Agent({ autoSelectFamily: true, autoSelectFamilyAttemptTimeout: 2200 });
 
 async function fetchHtmlWithGuards(startUrl: string): Promise<{
   ok: boolean;
@@ -770,7 +737,8 @@ async function fetchHtmlWithGuards(startUrl: string): Promise<{
         };
       }
 
-      const response = await fetch(currentUrl, {
+      const options: RequestInit & { dispatcher: Agent } = {
+        dispatcher: scrapeAgent,
         cache: "no-store",
         signal: controller.signal,
         redirect: "manual",
@@ -782,7 +750,8 @@ async function fetchHtmlWithGuards(startUrl: string): Promise<{
           "Accept-Language": "fr-FR,fr;q=0.9,en;q=0.8",
           "Cache-Control": "no-cache",
         },
-      });
+      };
+      const response = await fetch(currentUrl, options);
 
       if (response.status >= 300 && response.status < 400) {
         await response.body?.cancel();
@@ -871,8 +840,17 @@ function chariowOffers($: ReturnType<typeof load>, structured: JsonLdOffer[]): E
       promotionText: promo || null,
     });
   };
-  $("s, del, .line-through").remove();
+  $(OLD_PRICES).remove();
   if (productName) {
+    // Les recommandations tournent indépendamment de la fiche et de son tarif.
+    $("div, p, h2, h3").filter((_, el) => {
+      const node = $(el);
+      return !node.children().length &&
+        /^(?:Autres produits qui pourraient vous intéresser|Other products you (?:may|might) like)$/i.test(node.text().trim());
+    }).each((_, el) => {
+      const block = $(el).parent();
+      if (block.find('a[href*="/prd_"]').length && !block.find("h1").length) block.remove();
+    });
     const price = $("div, span").filter((_, el) => {
       const node = $(el);
       const text = node.text().trim();
@@ -1023,6 +1001,7 @@ export async function scrapeUrl(url: string): Promise<ScrapeResult> {
     }
 
     let warning: string | null = null;
+    let supplemental: string[] = [];
     if (tiktok) {
       const validPath = /^\/@[\w.-]+(?:\/(?:video|photo)\/\d+)?\/?$/.test(final.pathname);
       const content = tikContent || (validPath ? await tikTokEmbed(final) : null);
@@ -1041,13 +1020,15 @@ export async function scrapeUrl(url: string): Promise<ScrapeResult> {
         cleanedText = [cleanedText, metaDescription].filter(Boolean).join("\n");
       }
       // Les prix structurés doivent participer au calcul des écarts, même sans texte visible.
-      const supplemental = shopOffers.length ? shopOffers.map(o => o.raw) :
+      supplemental = shopOffers.length ? shopOffers.map(o => o.raw) :
         jsonLd.offers.map(o => [o.name, o.priceAmount, o.currency].filter(v => v != null).join(" "));
-      cleanedText = [cleanedText, ...new Set(supplemental)].filter(Boolean).join("\n").trim();
     }
-    const contentHash = computeHash(cleanedText);
     const prices: ExtractedPrice[] = shopOffers.length ? [] : extractPrices(cleanedText);
     const offers = shopOffers.length ? shopOffers : extractOffers(cleanedText, jsonLd.offers);
+
+    // Les lignes structurées servent au suivi, jamais à une seconde extraction.
+    cleanedText = [cleanedText, ...new Set(supplemental)].filter(Boolean).join("\n").trim();
+    const contentHash = computeHash(cleanedText);
 
     // Enrichir `prices` si le JSON-LD a fourni un prix absent du DOM visible
     for (const o of offers) {
@@ -1089,7 +1070,7 @@ export async function scrapeUrl(url: string): Promise<ScrapeResult> {
       collectedAt,
     };
   } catch (err: any) {
-    const isTimeout = err?.name === "AbortError";
+    const isTimeout = err?.name === "AbortError" || err?.cause?.code === "UND_ERR_CONNECT_TIMEOUT";
     return {
       url,
       status: "error",
@@ -1101,7 +1082,7 @@ export async function scrapeUrl(url: string): Promise<ScrapeResult> {
       prices: [],
       offers: [],
       errorMessage: isTimeout
-        ? "Délai d'attente dépassé (15 s) lors de la collecte."
+        ? "Délai d’attente dépassé lors de la collecte. Réessayez dans un instant."
         : "La page n’a pas pu être lue. Vérifiez son adresse et sa disponibilité.",
       collectedAt,
     };

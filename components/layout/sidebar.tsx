@@ -120,7 +120,7 @@ export function Sidebar() {
         onMouseEnter={asideHandlers.onMouseEnter}
         onMouseLeave={asideHandlers.onMouseLeave}
         className={cn(
-          "bg-dyvox-panel glass-spotlight fixed inset-y-0 left-0 z-40 w-[256px] rounded-none border-r border-dyvox-border text-dyvox-text flex flex-col transform transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
+          "dashboard-sidebar bg-dyvox-panel glass-spotlight fixed inset-y-0 left-0 z-40 w-[256px] rounded-none border-r border-dyvox-border text-dyvox-text flex flex-col transform transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
           isMobileMenuOpen ? "translate-x-0" : "invisible lg:visible -translate-x-full lg:translate-x-0"
         )}
       >
@@ -169,7 +169,7 @@ export function Sidebar() {
                       <motion.span
                         layoutId="sidebar-active-pill"
                         transition={{ type: "spring", stiffness: 380, damping: 32 }}
-                        className="absolute inset-0 rounded-xl bg-dyvox-yellow/10 -z-10"
+                        className="dashboard-selection absolute inset-0 rounded-xl bg-dyvox-yellow/10 -z-10"
                       />
                     )}
                     <Icon
@@ -222,7 +222,7 @@ export function Header({
       onMouseMove={handlers.onMouseMove}
       onMouseEnter={handlers.onMouseEnter}
       onMouseLeave={handlers.onMouseLeave}
-      className="bg-dyvox-dark/90 backdrop-blur-xl sticky top-0 z-30 flex h-16 items-center justify-between gap-2 sm:gap-4 border-x-0 border-t-0 rounded-none px-3 sm:px-6 lg:px-8 transition-all duration-300"
+      className="dashboard-header bg-dyvox-dark/90 backdrop-blur-xl sticky top-0 z-30 flex h-16 items-center justify-between gap-2 sm:gap-4 border-b border-dyvox-border px-3 sm:px-6 lg:px-8"
     >
       <div className="relative z-[3] flex items-center gap-3 min-w-0 pl-12 lg:pl-0">
         <div className="min-w-0">

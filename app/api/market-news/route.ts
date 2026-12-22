@@ -46,7 +46,7 @@ async function buildMarketNewsPayload(
 ) {
   const now = new Date();
   const since = new Date(now.getTime() - (days - 1) * 86400000);
-  since.setHours(0, 0, 0, 0);
+  since.setUTCHours(0, 0, 0, 0);
   const sinceIso = since.toISOString();
 
   if (!workspaceId) {
@@ -94,6 +94,9 @@ async function buildMarketNewsPayload(
       .order("observed_at", { ascending: true }),
   ]);
 
+  if (compRes.error || srcRes.error || eventsRes.error || priceRes.error) {
+    throw new Error("Lecture des données de veille impossible.");
+  }
   const competitors = compRes.data ?? [];
   const sources = srcRes.data ?? [];
   const rawEvents = eventsRes.data ?? [];
@@ -109,14 +112,19 @@ async function buildMarketNewsPayload(
       ? rawEvents.filter((ev: any) => ev.category === categoryFilter)
       : rawEvents;
 
-  const hasSignalsHistory = rawEvents.length > 0;
+  // Un scan peut enregistrer plusieurs lignes de prix pour un seul signal.
+  const eventKeys = new Set(rawEvents.map(e => JSON.stringify([e.detected_at, e.source_url])));
+  const standalonePrices = !categoryFilter || categoryFilter === "all" || categoryFilter === "prix"
+    ? priceHistory.filter(h => !eventKeys.has(JSON.stringify([h.observed_at, h.source_url])))
+    : [];
+  const hasSignalsHistory = filteredEvents.length > 0;
   const hasPricingCurve =
-    rawEvents.some((e: any) => e.category === "prix" || e.category === "offre") ||
-    priceHistory.length > 0;
-  const hasProductCurve = rawEvents.some(
+    filteredEvents.some((e: any) => e.category === "prix" || e.category === "offre") ||
+    standalonePrices.length > 0;
+  const hasProductCurve = filteredEvents.some(
     (e: any) => e.category === "produit" || e.category === "fonctionnalite"
   );
-  const hasNewsCurve = rawEvents.some(
+  const hasNewsCurve = filteredEvents.some(
     (e: any) => e.category === "actualite" || e.category === "communication"
   );
 
@@ -131,27 +139,28 @@ async function buildMarketNewsPayload(
     marketNews: number;
   }> = [];
 
-  if (hasSignalsHistory || priceHistory.length > 0) {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+  if (hasSignalsHistory || standalonePrices.length > 0) {
+    const today = new Date(now);
+    today.setUTCHours(0, 0, 0, 0);
 
     for (let offset = days - 1; offset >= 0; offset--) {
       const day = new Date(today.getTime() - offset * 86400000);
       const isoKey = day.toISOString().slice(0, 10);
-      const dayEvents = rawEvents.filter(
+      const dayEvents = filteredEvents.filter(
         (ev: any) => ev.detected_at?.slice(0, 10) === isoKey
       );
-      const dayPriceHist = priceHistory.filter(
+      const dayPriceHist = standalonePrices.filter(
         (ph: any) => ph.observed_at?.slice(0, 10) === isoKey
       );
 
       series.push({
         dateIso: isoKey,
-        label: day.toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" }),
+        label: day.toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit", timeZone: "UTC" }),
         fullDate: day.toLocaleDateString("fr-FR", {
           day: "2-digit",
           month: "long",
           year: "numeric",
+          timeZone: "UTC",
         }),
         totalSignals: dayEvents.length,
         pricingMoves:
@@ -169,7 +178,7 @@ async function buildMarketNewsPayload(
 
   return {
     authenticated: true,
-    hasHistory: hasSignalsHistory || priceHistory.length > 0,
+    hasHistory: hasSignalsHistory || standalonePrices.length > 0,
     hasSignalsHistory,
     hasPricingCurve,
     hasProductCurve,
@@ -246,6 +255,7 @@ export async function POST(req: Request) {
       );
     }
 
+    let warning: string | undefined;
     // Actualiser un lot raisonnable de sources actives si le mode scan est demandé
     if (body?.scan === true) {
       const { data: activeSources } = await supabase
@@ -254,14 +264,18 @@ export async function POST(req: Request) {
         .eq("workspace_id", workspaceId)
         .in("status", ["active", "pending"])
         .order("last_checked_at", { ascending: true, nullsFirst: true })
-        .limit(4);
+        .limit(4)
+        .throwOnError();
 
       if (activeSources && activeSources.length > 0) {
-        await Promise.all(
+        const results = await Promise.all(
           activeSources.map((source) =>
             processMonitoredSourceScan(supabase, workspaceId, source)
           )
         );
+        if (results.some(r => r.status === "error" || r.status === "blocked")) {
+          warning = "Certaines sources n’ont pas pu être actualisées. Consultez leur historique.";
+        }
       }
     }
 
@@ -273,7 +287,7 @@ export async function POST(req: Request) {
       category
     );
 
-    return NextResponse.json(payload, {
+    return NextResponse.json({ ...payload, warning }, {
       status: 200,
       headers: { "Cache-Control": "no-store" },
     });

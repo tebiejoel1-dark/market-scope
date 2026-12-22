@@ -1,9 +1,8 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import Link from "next/link";
-import Image from "next/image";
-import { motion, useMotionValueEvent, useReducedMotion, useScroll, useTransform } from "framer-motion";
+import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import {
   ArrowDown, ArrowRight, Bell, ChartNoAxesCombined, ChevronRight, Compass,
   FileText, Globe, Radar, ShieldCheck, Store, TrendingUp,
@@ -12,75 +11,9 @@ import { PublicShell } from "@/components/layout/public-shell";
 import { MotionFadeIn, MotionStaggerItem } from "@/components/ui/motion-primitives";
 import { SplashScreen } from "./SplashScreen";
 import { SignalWaves } from "./signal-waves";
-import { STUDIO_MEDIA } from "@/lib/config";
+import { Journey } from "./journey";
 import { useLanguage, t } from "@/lib/language-provider";
 import styles from "./landing.module.css";
-
-const media = [STUDIO_MEDIA.analyticsDashboard, STUDIO_MEDIA.marketCharts, STUDIO_MEDIA.marketTrends, STUDIO_MEDIA.dataReporting];
-const steps = {
-  fr: [
-    ["Choisissez vos sources", "Une page de tarifs, une boutique Chariow, une publication TikTok. Ajoutez les liens publics que vous souhaitez suivre."],
-    ["Comparez les prix", "Retrouvez le montant, la devise et la fréquence de paiement de chaque offre lorsque la page les précise."],
-    ["Repérez les écarts", "Une page change. Un prix baisse. L’alerte arrive avec sa source et sa date."],
-    ["Partagez vos conclusions", "Retrouvez les observations utiles, interrogez l’assistant et préparez un rapport pour votre équipe."],
-  ],
-  en: [
-    ["Choose your sources", "Add public links to pricing pages, Chariow stores and TikTok posts."],
-    ["Compare prices", "See each offer’s price, currency and billing period whenever the source provides them."],
-    ["Spot the changes", "A page changes. A price drops. Your alert includes a source and a date."],
-    ["Share your findings", "Review key observations, ask the assistant and prepare a report for your team."],
-  ],
-};
-
-function Journey() {
-  const {language} = useLanguage();
-  const [active, setActive] = useState(0);
-  const reduced = useReducedMotion();
-  const section = useRef<HTMLElement>(null);
-  const { scrollYProgress } = useScroll({ target: section, offset: ["start center", "end center"] });
-  const scale = useTransform(scrollYProgress, [0, 1], [1.07, 1]);
-
-  // Un seul point de lecture, même si plusieurs étapes sont visibles simultanément.
-  useMotionValueEvent(scrollYProgress, "change", () => {
-    const chapters = section.current?.querySelectorAll("article");
-    if (!chapters?.length) return;
-    const middle = window.innerHeight / 2;
-    const index = Array.from(chapters).findIndex(el => el.getBoundingClientRect().bottom > middle);
-    const current = index < 0 ? chapters.length - 1 : index;
-    if (current !== active) setActive(current);
-  });
-
-  return (
-    <section ref={section} id="journey" className={styles.journey}>
-      <div className={styles.pin}>
-        <div className={styles.eyebrow}><Radar size={17} /> {language === "fr" ? "Le parcours" : "How it works"}</div>
-        <h2>{language === "fr" ? "Votre veille en quatre étapes." : "Your watch in four steps."}</h2>
-        <div className={styles.frame}>
-          <motion.div style={{ scale: reduced ? 1 : scale }} className="absolute inset-0">
-            {media.map((src, i) =>
-              <Image key={src} alt="" src={src} fill sizes="(min-width: 1200px) 580px, (min-width: 768px) 48vw, 92vw"
-                className="object-cover" style={{ opacity: i === active ? 1 : 0 }} />
-            )}
-          </motion.div>
-          <div className={styles.counter}>0{active + 1} <span>/ 04</span></div>
-        </div>
-      </div>
-      <div className={styles.chapters}>
-        {steps[language].map(([title, text], index) => (
-          <article key={index} id={`step-${index}`} data-current={active === index}>
-            <a href={`#step-${index}`}>
-              <span>0{index + 1}</span><h3>{title}</h3>
-            </a>
-            <p>{text}</p>
-            <div className={styles.mobileImage}>
-              <Image src={media[index]} fill alt="" className="object-cover" sizes="(max-width: 767px) 90vw, 1px" />
-            </div>
-          </article>
-        ))}
-      </div>
-    </section>
-  );
-}
 
 export function HomeLandingClient() {
   const {language} = useLanguage();
@@ -99,8 +32,8 @@ export function HomeLandingClient() {
             <SignalWaves />
           </motion.div>
           <div className={styles.intro}>
-            <div className={styles.eyebrow}><Radar size={17} /> {language === "fr" ? "Veille concurrentielle" : "Competitive intelligence"}</div>
-            <h1>{T("home_hero_title")}<br /><span>{T("home_hero_highlight")}</span></h1>
+            <div className={styles.eyebrow}><Radar size={17} /> {language === "fr" ? "Veille des prix et des offres" : "Price and offer tracking"}</div>
+            <h1><span>{T("home_hero_title")}</span>{" "}<span>{T("home_hero_highlight")}</span></h1>
             <p>{T("home_hero_sub")}</p>
             <div className={styles.actions}>
               <Link href="/auth/signup" className={styles.primary}>{T("home_cta_create_space")} <ArrowRight size={17} /></Link>

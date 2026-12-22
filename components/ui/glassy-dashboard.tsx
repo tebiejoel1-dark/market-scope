@@ -77,7 +77,7 @@ const views = [
 
 type Signal = GlassyDashboardChangeRecord;
 const dateFormat = new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short" });
-const panel = "bg-dyvox-panel border border-dyvox-border rounded-2xl shadow-dyvox-card min-w-0";
+const panel = "dashboard-panel bg-dyvox-panel border border-dyvox-border rounded-[20px] min-w-0";
 const action = "inline-flex items-center justify-center gap-2 rounded-xl text-[13px] font-bold py-2.5 px-4 transition-colors";
 const heading = "font-extrabold tracking-tight text-base";
 const secondary = "text-xs leading-relaxed text-dyvox-muted";
@@ -143,7 +143,7 @@ function ActivityChart({items, days, onDays, curve}: {
     <div className={cn(panel, "flex flex-col p-5 sm:p-6")}>
       <div className="flex justify-between items-center gap-3 flex-wrap">
         <h2 className={heading}>Activité de veille</h2>
-        <div className="rounded-lg bg-dyvox-dark p-1 flex gap-1 text-xs font-bold" role="group" aria-label="Période d’analyse">
+        <div className="dashboard-period rounded-xl p-1 flex gap-1 text-xs font-bold" role="group" aria-label="Période d’analyse">
           {[7,14,30].map(n => (
             <button key={n} aria-pressed={days === n} onClick={() => {onDays(n); select(null);}}
               className={cn("rounded-md px-2.5 py-1.5 transition-colors", days === n ? "bg-dyvox-yellow/15 text-dyvox-yellow" : "text-dyvox-muted hover:text-dyvox-text")}>
@@ -171,7 +171,7 @@ function ActivityChart({items, days, onDays, curve}: {
                 {curve ? <i className="absolute w-2 h-2 bg-dyvox-yellow rounded-full" style={{ bottom: (8+d.count/max*136)/1.6+"%" }} /> :
                   <motion.span initial={{scaleY: reduced ? 1 : 0}} animate={{scaleY: 1}} transition={{delay:i*.012}}
                     style={{height: d.count / max * 94 + "%"}}
-                    className="w-[58%] max-w-10 origin-bottom rounded-t-md bg-gradient-to-t from-dyvox-brand/70 to-violet-400" />}
+                    className="dashboard-bar w-[58%] max-w-10 origin-bottom rounded-t-lg bg-gradient-to-t from-dyvox-brand/70 to-violet-400" />}
               </button>
             ))}
           </div>
@@ -263,22 +263,22 @@ export function GlassyDashboard({data, workspaceName}: { data: GlassyDashboardDa
         </div>
         <div className="flex flex-wrap gap-2">
           <button onClick={() => exportJournal(filtered,workspaceName)} disabled={!filtered.length}
-            className={cn(action,"border border-dyvox-border bg-dyvox-panel hover:border-dyvox-yellow/40 disabled:opacity-50")}>
+            className={cn(action,"dashboard-export border border-dyvox-border bg-dyvox-panel hover:border-dyvox-yellow/40 disabled:opacity-50")}>
             <Download size={16}/> Export CSV
           </button>
           <Link href={data.competitorsTotal ? "/dashboard/sources" : "/dashboard/competitors"}
-            className={cn(action, "bg-dyvox-brand hover:bg-violet-600 text-white")}>
+            className={cn(action, "dashboard-cta bg-dyvox-brand hover:bg-violet-600 text-white")}>
             <ScanLine size={16}/>{data.competitorsTotal ? "Gérer les sources" : "Ajouter un concurrent"}
           </Link>
         </div>
       </div>
 
-      <nav className="flex overflow-x-auto gap-3 min-[380px]:gap-5 sm:gap-7 border-b border-dyvox-border" aria-label="Vues du tableau de bord">
+      <nav className="dashboard-views flex max-w-full w-fit rounded-2xl p-1" aria-label="Vues du tableau de bord">
         {views.map(({title,icon:Icon},i) =>
           <button key={title} aria-pressed={view===i} onClick={() => goToView(i)}
-            className={cn("relative flex gap-2 items-center shrink-0 pb-3 text-[13px] font-bold hover:text-dyvox-yellow",view===i ? "text-dyvox-yellow":"text-dyvox-muted")}>
+            className={cn("relative isolate flex gap-2 items-center justify-center rounded-xl px-3.5 py-2.5 text-[13px] font-bold hover:text-dyvox-yellow",view===i ? "text-dyvox-yellow":"text-dyvox-muted")}>
             <Icon size={15} className="hidden sm:block" />{title}
-            {view===i && <motion.span className="absolute bottom-0 inset-x-0 h-0.5 rounded-full bg-dyvox-yellow" layoutId="dash-view" />}
+            {view===i && <motion.span className="dashboard-selection absolute inset-0 -z-10 rounded-xl" layoutId="dash-view" />}
           </button>
         )}
       </nav>
@@ -287,9 +287,9 @@ export function GlassyDashboard({data, workspaceName}: { data: GlassyDashboardDa
           <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
             {metrics.map(({title,value,caption,href,icon:Icon,color},i) =>
               <MotionStaggerItem key={href} index={i}>
-                <Link href={"/dashboard/"+href} className={cn(panel,"group block p-4 sm:p-5 hover:border-dyvox-yellow/50 transition-colors")}>
+                <Link href={"/dashboard/"+href} data-metric={href} className={cn(panel,"dashboard-metric group block h-full p-4 sm:p-5")}>
                   <div className="flex gap-2.5 items-center text-xs sm:text-sm font-semibold">
-                    <span className={cn(color,"rounded-[10px] p-2 max-sm:p-1.5")}><Icon size={16} /></span>{title}
+                    <span className={cn(color,"dashboard-icon rounded-xl p-2 max-sm:p-1.5")}><Icon size={17} /></span>{title}
                     <ArrowUpRight size={15} className="ml-auto text-dyvox-muted hidden sm:block group-hover:text-dyvox-yellow" />
                   </div>
                   <div className="mt-3 flex items-baseline gap-x-3 flex-wrap">
@@ -308,8 +308,15 @@ export function GlassyDashboard({data, workspaceName}: { data: GlassyDashboardDa
                 <div className="my-6 flex items-center gap-4">
                   <div className="relative shrink-0 grid place-items-center w-24 h-24">
                     <svg className="absolute inset-0 -rotate-90" viewBox="0 0 100 100" fill="none" aria-hidden>
+                      <defs>
+                        <linearGradient id="source-health" x1="0" y1="0" x2="1" y2="1">
+                          <stop stopColor="var(--accent)" />
+                          <stop offset=".52" stopColor="#9473ff" />
+                          <stop offset="1" stopColor="#669fff" />
+                        </linearGradient>
+                      </defs>
                       <circle cx="50" cy="50" r="44" strokeWidth="9" stroke="var(--border)" />
-                      {health !== null && <motion.circle cx="50" cy="50" r="44" strokeWidth="9" strokeLinecap="round" stroke="var(--accent)" initial={{pathLength:0}} animate={{pathLength:health/100}} transition={{duration:.65}} />}
+                      {health !== null && <motion.circle cx="50" cy="50" r="44" strokeWidth="9" strokeLinecap="round" stroke="url(#source-health)" initial={{pathLength:0}} animate={{pathLength:health/100}} transition={{duration:.65}} />}
                     </svg>
                     <strong className="text-xl tracking-tighter">{health===null ? "—" : health+"%"}</strong>
                   </div>

@@ -144,28 +144,30 @@ export default function ReportsPage() {
         changesQuery = changesQuery.in("competitor_id", effectiveCompIds);
       }
 
-      const [chgRes, offRes, anaRes, userRes] = await Promise.all([
+      const [chgRes, offRes, userRes] = await Promise.all([
         changesQuery,
         supabase
           .from("offer_records")
           .select("id, competitor_id, offer_name, price_amount, currency, promotion_text, source_url")
           .eq("workspace_id", workspaceId),
-        supabase
-          .from("ai_analyses")
-          .select("id, observed_facts, recommendations, source_urls")
-          .eq("workspace_id", workspaceId)
-          .order("created_at", { ascending: false })
-          .limit(12),
         supabase.auth.getUser(),
       ]);
 
+      if (chgRes.error || offRes.error || userRes.error) throw new Error("Lecture des données impossible.");
       const rawChanges = (chgRes.data ?? []).filter((c: any) =>
         selectedCategories.includes(c.category)
       );
       const rawOffers = (offRes.data ?? []).filter(
         (o: any) => effectiveCompIds.length === 0 || effectiveCompIds.includes(o.competitor_id)
       );
-      const rawAnalyses = anaRes.data ?? [];
+      const { data: rawAnalyses } = rawChanges.length
+        ? await supabase.from("ai_analyses")
+            .select("recommendations")
+            .eq("workspace_id", workspaceId)
+            .in("change_event_id", rawChanges.slice(0, 12).map(c => c.id))
+            .order("created_at", { ascending: false })
+            .throwOnError()
+        : { data: [] };
 
       const compNameById: Record<string, string> = {};
       competitors.forEach((c) => {

@@ -44,9 +44,13 @@ export async function POST(req: Request) {
       );
     }
 
-    const body = (await req.json().catch(() => ({}))) as {
-      source_id?: string;
-    };
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return NextResponse.json(
+        { error: "Requête de collecte invalide." },
+        { status: 400, headers: { "Cache-Control": "no-store" } }
+      );
+    }
 
     if (
       body.source_id !== undefined &&
